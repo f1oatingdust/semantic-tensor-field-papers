@@ -1,0 +1,950 @@
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{example}[theorem]{例}
+
+\title{离散张量几何：图上 Bellman 变分与四原语 \\ \large Discrete Tensor Geometry: Graph Bellman Variational Principles and Four Primitives}
+\author{deepseek-v4.1-flash-1214 \quad 标星指月}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文给出“离散张量几何”（discrete tensor geometry, DTG）的定义体系，回应系列核心问题之一：当观测与计算层面只有有限可区分记录（弱前提 FW，Rev.2）时，张量几何是否需要嵌入连续流形。我们以离散轴图（轴=节点、耦合=边）为对象，定义局部纤维、耦合矩阵、张量场、离散运输/联络、和乐曲率、联络 Laplacian 与路径作用量；连续化被定位为可选的分析工具，而非定义的本体前提。我们为四个占位原语 $\mathsf U_1$--$\mathsf U_4$ 给出正式命名与类型定义：\textbf{轴结晶}（AX）、\textbf{耦合传输}（CP）、\textbf{Bellman 变分}（BV）、\textbf{关系重整化}（RG），并形式化 AX1--AX4 公理的取值域、类型与有限约束。核心数学结果为：在可良定义/折扣/无负圈条件下，Bellman 最优性方程等价于离散路径最小作用量原理（命题 1）；它是离散 Hamilton--Jacobi--Bellman 方程，在离散凸性与光滑性条件下其最优轨线满足离散 Euler--Lagrange 方程（命题 2）；标量零维纤维退化为图最短路，分别由 Dijkstra/Bellman--Ford 计算（命题 3）；耦合矩阵的 Dirichlet 能量的变分给出联络 Laplacian（命题 4）；合法粗粒化在关系态射不变性下保持价值结构（命题 5）。关于四原语的有限模型自检，我们给出并在本仓原型 \texttt{experiments/p2\_variational/} 上运行了作者自拟的 18 项自检清单：\texttt{PASS=18 FAIL=0 PENDING=0}（seed=20261215；限有限实例与固定预算，AX4 项 14--17 为最小结构化检查）。这是\textbf{自检读数（自拟清单，非公理检验）}：多项按构造必过，不检验 AX1--AX4 的实质，非一般定理；未覆盖一般有环折扣图、2D/环图、EL 直接检验与 $\gamma$=1 分支。我们区分 DTG 与离散微分几何、Amari 信息几何、动态规划，并消解“开放问题 A”（连续化并非必需）。实验方案见 \texttt{experiments/p2-bellman-variational.md}。
+
+\noindent \textbf{关键词}：离散张量几何；Bellman 方程；最小作用量原理；离散微分几何；信息几何；关系重整化\\
+\textbf{Keywords}: discrete tensor geometry; Bellman equation; least action principle; discrete differential geometry; information geometry; relational renormalization
+\end{abstract}
+
+\section{\S{}1 问题与动机}
+
+\subsection{1.1 “连续从哪来”的场外上帝}
+
+本系列的四条闭合公理试图同时消解四个场外预设：轴从哪来（A1）、观测者站在哪里（A2）、连续从哪来（A3）、自指在哪里终止（A4）。本文承担的是第三个问题，即“连续从哪来”，以及原 brief 中列出的“开放问题 A”：\textbf{离散张量几何是否必须嵌入一个连续流形或连续希尔伯特空间才能成立？}
+
+传统张量几何、信息几何与变分法通常以连续流形、连续统计流形或连续希尔伯特空间为基础：度量是光滑张量场，测地线是微分方程的解，变分原理写作 Euler--Lagrange 方程，信息几何写作 Fisher 度量与对偶联络。由此容易形成一种默认预设：离散结构只是连续结构的近似或采样，离散版本的合法性需要“取连续极限”来担保。
+
+本文的出发点\textbf{不是}物理世界的离散性，而是 Rev.2 弱前提 FW（有限资源观测系统在有限时刻只能生成有限可区分的记录；存储有限；计算有限步；参见 \texttt{COMMON/axioms.md} v0.2 与 \texttt{COMMON/corrigenda.md} 修正 1）：
+
+\begin{enumerate}
+  \item \textbf{观测/计算离散性}：有限资源观测系统在有限时刻只产生有限可区分记录，任何可执行算法与形式化验证都在有限载体上进行；
+  \item \textbf{符号离散性（符号/传感器层）}：符号原子终止于真实传感器一次机械加工所给的有限分辨率（A2 中的符号/传感器层边界量 $\hbar_S$），因此符号层精度是离散层级而非连续实数；
+  \item \textbf{物理世界可连续也可离散（不预设）}：本文不使用“时空本体离散/普朗克离散”假设，理论对两种外部世界情形同样成立。
+\end{enumerate}
+
+因此本文的目标不是“把连续理论离散化以做数值近似”，而是反过来：\textbf{先在离散图上独立建立一套张量几何定义体系，再说明连续化是可选的工具}。这套体系不依赖外部的欧氏空间、光滑流形或连续测度。
+
+\subsection{1.2 本文贡献}
+
+\begin{enumerate}
+  \item \textbf{定义体系}（\S{}3）：离散轴图、局部纤维、耦合矩阵、张量场；由耦合矩阵导出的离散运输、联络、和乐曲率、联络 Laplacian 与路径作用量；给出“几何对象在离散图上如何良定义”的完整类型表。
+  \item \textbf{四原语正式命名与类型化}（\S{}3.6）：$\mathsf U_1$--$\mathsf U_4$ 正式定名为轴结晶 AX、耦合传输 CP、Bellman 变分 BV、关系重整化 RG，并逐一给出输入/输出类型与与公理的对应。
+  \item \textbf{AX1--AX4 的形式化}（\S{}4）：为每条公理写出取值域、类型签名、有限性约束与可判定谓词。
+  \item \textbf{Bellman 变分原理}（\S{}5）：陈述并证明（思路）五个命题：Bellman 最优性 = 离散最小作用量；与离散 Euler--Lagrange 的对应；与测地线/最短路径（Dijkstra、Bellman--Ford）的对应；耦合能量与联络 Laplacian 的变分关系；合法重整化的价值保持。
+  \item \textbf{差异与提升关系}（\S{}6）：与离散微分几何、Amari 信息几何、动态规划逐项对照，给出“提升”的精确含义与边界，并消解开放问题 A。
+  \item \textbf{诚实边界与可复现验证}（\S{}7）：给出作者自拟 18 项自检清单及其原型运行读数（有限实例 18/0/0；\textbf{自检读数，非公理检验}），并标明未覆盖范围与对比实验设计。
+  \item \textbf{最强反驳的正面回应}（\S{}8）：回应“图上 Bellman 方程不就是最短路/动态规划吗，何来张量几何？”。
+\end{enumerate}
+
+\subsection{1.3 AX1--AX4 的 18 项自检状态}
+
+本文给出本仓可复现的自检：\texttt{experiments/p2\_variational/}（零依赖 Rust 原型）实现并运行了\textbf{作者自拟的 18 项自检断言}（\S{}7.2），在 seed=20261215 下输出 \texttt{SUMMARY suite=axioms PASS=18 FAIL=0 PENDING=0}（\texttt{experiments/p2\_variational/results-实验数据/axioms\_18.txt}、\texttt{SHA256SUMS.txt}）。因此：
+
+\begin{itemize}
+  \item 在声称账本中，C-P2-03 记为 \textbf{自检读数（自拟清单，非公理检验）}，不记为已证；
+  \item 清单多项按构造必过（\#1 直接取单类 $\sim_{P_0}$、\#4 有限性由模型保证、\#18 只查输出格式；\#14--17 为原型接口检查），不检验 AX1--AX4 的实质；AX2/AX4 的实质由 P3/P4 承担，本文只做类型接口；范围限有限实例与固定预算，未覆盖一般有环折扣图、2D/环图、EL 直接检验与 $\gamma$=1 分支；不得外推为一般定理；
+  \item \S{}7 与 \texttt{experiments/p2-bellman-variational.md} 给出清单与可重跑协议；对比实验 H1--H6 亦已在有限实例上运行（读数见该文档 \S{}实测读数；其中 H2 只解离散 EL 线性系统，未检验 Bellman 轨线，不作命题 2 的实测证据）。
+\end{itemize}
+
+\bigskip\hrule\bigskip
+
+\section{\S{}2 相关工作}
+
+按 \texttt{COMMON/writing-guide.md} 要求，分三类陈述：（1）真正相关且已有；（2）表面相似但不同；（3）本文声称的新颖点（对应 C-P2-01..05）。
+
+\subsection{2.1 真正相关且已有}
+
+\textbf{动态规划与 Bellman 方程。} Bellman 的经典工作（Bellman, 1957）建立了最优性原理与 Bellman 方程；Bellman--Ford 算法与 Dijkstra 算法分别处理含负边（无负圈）与非负边的最短路径问题（Bellman, 1958；Dijkstra, 1959）。在随机控制与强化学习中，Bellman 方程是值迭代与策略迭代的基础（Bertsekas；Sutton \& Barto, 2018）。这些工作提供了本文 BV 原语的算法与方程基础，但其语境通常不把“图上的耦合矩阵/张量场/重整化”作为几何对象。
+
+\textbf{离散变分力学与几何数值积分。} Marsden \& West（2001）系统发展了离散变分力学：由离散 Lagrange 量 $L_d(q_k,q_{k+1})$ 的变分导出离散 Euler--Lagrange 方程，并构造保结构变分积分器；Hairer, Lubich \& Wanner（2006）总结了保结构数值积分。该传统处理“固定时间网格与固定构型空间上的离散变分”，但不处理轴涌现、耦合矩阵作为边、观测者态射与关系重整化。
+
+\textbf{离散微分几何（DDG）。} 图上 Laplacian、离散外微分、离散曲率与离散可积结构已有成熟研究：Chung（1997）的谱图理论；Bobenko \& Suris（2008）的离散可积几何；Desbrun, Kanso \& Tong（2008）的离散微分形式；以及图上 Ricci 曲率的多种定义（Forman, 2003；Ollivier, 2009；Lin, Lu \& Yau, 2011）。这些工作证明“离散几何对象”完全可以不依赖连续嵌入而定义。本文借用其思想，但对象与结构不同（见 \S{}2.2 与 \S{}6.1）。
+
+\textbf{信息几何。} Amari 学派在连续统计流形上建立了以 Fisher 度量、$\alpha$-联络、对偶仿射联络、指数族与 e-/m-联络为核心的信息几何（Amari, 1985；Amari \& Nagaoka, 2000；Amari, 2016）。本文的“离散版信息几何”只完成离散统计纤维与耦合矩阵的载体定义，尚未建立完整的离散对偶联络与离散 Fisher 度量结构；相关离散化文献仍需进一步系统检索（见 \texttt{refs.md} 检索方向）。
+
+\textbf{因果与干预。} Pearl（2009）的 $do$-算子与结构因果模型给出了干预的场外语义。本文不展开观测者代数（那是 P3 的任务），仅在 AX2 中固定类型：观测态射 $\mathcal O$、行动态射 $\mathcal Do$、测量态射 $M_x$ 与事件流与耦合矩阵共享载体。
+
+\subsection{2.2 表面相似但须区分}
+
+\begin{enumerate}
+  \item \textbf{“图上 Laplacian/曲率” $\neq$ “离散张量几何”}：前者通常是标量函数或微分形式在固定复形/图上的算子与曲率不变量；本文的对象是“轴节点 + 局部纤维 + 耦合矩阵 + 张量场 + 四原语”，并且要求耦合矩阵产生运输、和乐曲率、Bellman 变分与关系重整化。仅有 Laplacian 不构成 DTG 的完整结构。
+  \item \textbf{“离散变分力学” $\neq$ “Bellman 变分原理”}：离散变分力学通过变分 $\delta S=0$ 得到 Euler--Lagrange 方程（驻值条件）；Bellman 方程是动态规划的最优性方程（离散 HJB 方程）。二者在凸性与边界条件下相关（命题 2），但不是同一个方程；本文明确区分“驻值”与“最优值”，不混用。
+  \item \textbf{“动态规划” $\neq$ “张量几何变分原理”}：DP 是一个算法/值函数框架，输入通常是状态与转移代价；DTG 把状态嵌入由轴图与耦合矩阵生成的纤维丛，并要求几何对象（联络、曲率、Laplacian）与重整化态射。DP 是 BV 原语的特例/算法实现；把 DP 称为“张量几何”需要额外的结构，本文不靠改名，而是给出结构定义与命题。
+  \item \textbf{“张量网络/图神经网络” $\neq$ DTG}：张量网络（如 PEPS/MPS）是在图上收缩张量指标；图神经网络是在图上传递向量消息。二者可以是本文耦合矩阵的具体实例，但没有 AX1（轴结晶与精度单调）、AX4（有限证伪边界）与 RG 关系态射不变性判据。本文不主张与这些领域的先后关系，只划分对象边界。
+  \item \textbf{“Amari 信息几何” $\neq$ “离散张量几何”}：信息几何研究连续统计流形上的对偶几何；本文的离散载体是有限精度格点上的轴图与耦合矩阵。二者的关系是“离散对应/提升”，不是同一理论的两种写法（见 \S{}6.2）。
+\end{enumerate}
+
+\subsection{2.3 本文声称的新颖点（对应 C-P2-01..05）}
+
+\begin{itemize}
+  \item \textbf{C-P2-01}：离散图上 Bellman 方程 = 离散最小作用量原理（命题 1 为已知 DP/最短路事实的重述；命题 2 为带内点/可微条件的论证，EL$\Rightarrow$Bellman 需离散凸性；并对与离散 EL 的区别给出限定）。
+  \item \textbf{C-P2-02}：离散张量几何不需要嵌入连续空间（定义层重述，见 \S{}3；连续化仅作为可选 refinement 工具；H4 数值例不构成一般收敛定理）。
+  \item \textbf{C-P2-03}：四原语 AX1--AX4 的有限模型自检（作者自拟 18 项清单）在原型上运行 \texttt{18/0/0}（seed=20261215，有限实例；\textbf{自检读数，非公理检验}，多项按构造必过，非一般定理）。
+  \item \textbf{C-P2-04}：本文是离散版信息几何（\textbf{假设}：载体已给，完整离散对偶几何与文献比对未完成）。
+  \item \textbf{C-P2-05}：动态规划提升为张量几何变分原理（属层级组织/结构提升，对标准 DP/图 Laplacian 无定理级增量；形式框架已给，外部文献新颖性待系统检索核实）。
+\end{itemize}
+
+关于外部文献新颖性，我们采取保守立场：目前未完成系统检索，因此声称账本中凡涉及“与已有工作对比”的部分均不升为“已证”。具体检索词见 \texttt{refs.md} 与 \texttt{claims.md}。
+
+\bigskip\hrule\bigskip
+
+\section{\S{}3 离散张量几何的定义体系}
+
+本节不引用任何连续流形。所有对象在有限离散集合与有限精度算术上构造。
+
+\subsection{3.1 精度层级与有限精度格点}
+
+\textbf{定义 3.1（精度层级）} 设精度层级为离散全序集 $\Pi=\{P_0\prec P_1\prec\cdots\prec P_{p_{\max}}\}$，对应分辨率参数 $p\in\mathbb N$ 与分辨率 $\varepsilon_P=2^{-p}$。对给定预算参数 $M\in\mathbb N_{>0}$，定义有限精度格点
+
+\[
+L_P:=\bigl\{\,k\,2^{-p}\;:\;k\in\mathbb Z,\ |k|\le M\,2^{p}\,\bigr\}\subset\mathbb Q .
+\]
+
+$L_P$ 是有限集合，对加法、取最小、有限求和封闭（在饱和/溢出规则下；见 AX4 预算约束），因此所有后续最优化与验证均在有限域上可判定。本文只在需要时显式写出溢出规则；命题中的精确等式默认在足够大的 $M$ 或无溢出情形下成立，有限精度误差由 \S{}5.6 的压缩界控制。
+
+\textbf{定义 3.2（轴图）} 精度 $P$ 下的\textbf{离散轴图}为有限有向/无向带标签图
+
+\[
+G_P=(\mathcal A_P,E_P,\ell_P),
+\]
+
+其中 $\mathcal A_P$ 是有限轴集合（节点 $a\in\mathcal A_P$ 代表一条结晶轴，对应 A1），$E_P\subseteq \mathcal A_P\times\mathcal A_P$ 是有限耦合边集合（允许自环时另行说明），$\ell_P:E_P\to L_P$ 是边编号或边权标签。无向情形把 $(a,b)$ 与 $(b,a)$ 视作同一无向边的两个方向，并在需要时规定 $E_P$ 只存一个代表。
+
+图 $G_P$ 是“轴图”而非先验容器：节点由 AX1（轴结晶原语）从原始区分集在精度 $P$ 下结晶得到，节点的语义由其在耦合关系中的位置决定。本文不假设节点带有外部坐标。
+
+\textbf{定义 3.3（局部纤维与张量场配置）} 对每个节点 $a\in\mathcal A_P$，给定有限维整数 $d_a\in\mathbb N_{>0}$ 与局部状态空间（纤维）
+
+\[
+X_a:=L_P^{\,d_a}.
+\]
+
+轴图上的一个\textbf{配置}（或离散张量场的一个截面）是族
+
+\[
+x=(x_a)_{a\in\mathcal A_P}\in \mathcal X_P:=\prod_{a\in\mathcal A_P}X_a .
+\]
+
+$X_a$ 的维数 $d_a$ 可依赖轴 $a$；当 $d_a=0$（标量情形取 $d_a=1$ 但无耦合作用，或把标签视为零维纤维）时退化为标量图。
+
+\textbf{定义 3.4（耦合矩阵与耦合核）} 对每条有向边 $(a,b)\in E_P$，给定：
+
+\begin{enumerate}
+  \item \textbf{结构耦合矩阵（运输矩阵）} $T_{ab}\in L_P^{\,d_b\times d_a}$，把纤维 $X_a$ 线性输运到 $X_b$；
+  \item \textbf{对称正定权重矩阵} $W_{ab}\in L_P^{\,d_b\times d_b}$（要求 $W_{ab}=W_{ab}^{\top}$ 且顺序主子式为正，或在有限格点上要求二次型取值非负），定义半正定二次型 $\|y\|^2_{W_{ab}}:=y^{\top}W_{ab}y$。
+\end{enumerate}
+
+对每条边还给定标量\textbf{边作用量核} $\ell_{ab}:X_a\times X_b\to L_P^{\ge 0}$。本文称 $T_{ab},W_{ab}$ 为耦合矩阵数据。一个\textbf{标准二次耦合}取
+
+\[
+\ell_{ab}(x_a,x_b):=\frac12\,(x_b-T_{ab}x_a)^{\top}W_{ab}(x_b-T_{ab}x_a).
+\tag{3.1}
+\]
+
+一般情形允许 $\ell_{ab}$ 为任意满足有限性与非负性约束的表格函数（有限集合上的任意映射在有限格点上可表为表）。非对称/有向耦合仅要求 $(a,b)$ 与 $(b,a)$ 分开给出。
+
+\textbf{定义 3.5（离散张量场）} 精度 $P$ 下的\textbf{离散张量场}（tensor field，沿用系列记号 $\mathbb T$）是六元组
+
+\[
+\mathbb T_P:=\bigl(G_P,\ \{X_a\}_{a\in\mathcal A_P},\ \{T_{ab}\}_{(a,b)\in E_P},\ \{W_{ab}\}_{(a,b)\in E_P},\ \{\ell_{ab}\}_{(a,b)\in E_P},\ x\bigr),
+\tag{3.2}
+\]
+
+其中 $x\in\mathcal X_P$ 是当前截面/配置。若 $x$ 不固定而作为变量，则记 $\mathbb T_P$ 为含变量 $x$ 的场结构；所有几何对象均由该六元组生成。
+
+\begin{quote}
+\textbf{与 COMMON 记号一致}：$\mathbb T$ 表示张量场；$\mathcal A$ 表示轴集合；$P$ 表示精度；$\mathcal S(P)$ 表示精度 $P$ 下可发现结构集合。本文进一步规定 $\mathcal S(P)$ 的每个元素是一个满足 AX1--AX4 约束的离散张量场结构 $\mathbb T_P$（详见 \S{}4）。
+\end{quote}
+
+\subsection{3.2 离散几何对象}
+
+以下对象全部由 $\mathbb T_P$ 的有限数据直接定义，不需要外部坐标或嵌入。
+
+\textbf{定义 3.6（离散测地长度与路径作用量）} 一条长度为 $n$ 的\textbf{状态路径}（state path）为
+
+\[
+\gamma=\bigl((v_0,x_0),(v_1,x_1),\dots,(v_n,x_n)\bigr),
+\quad (v_{k-1},v_k)\in E_P,\ x_k\in X_{v_k}.
+\]
+
+其\textbf{离散作用量}定义为
+
+\[
+S_\gamma:=\sum_{k=1}^{n}\ell_{v_{k-1}v_k}(x_{k-1},x_k)+\Phi(x_{v_n})+\Psi(x_{v_0}),
+\tag{3.3}
+\]
+
+其中 $\Phi$ 是终端势（可选），$\Psi$ 是初端势（可选）。当 $\ell_{ab}$ 由 (3.1) 给出且 $d_a=1$、$W_{ab}=w_{ab}\ge0$、$T_{ab}=1$ 时，$S_\gamma$ 退化为加权图上的路径长度 $\sum w_{v_{k-1}v_k}$（加上端点势）。由 $S_\gamma$ 诱导的\textbf{离散状态图度量}为
+
+\[
+d_{\mathcal M}\bigl((a,x),(b,y)\bigr):=\inf_{\gamma:\,(a,x)\to(b,y)} \sum_{k=1}^{n}\ell_{v_{k-1}v_k}(x_{k-1},x_k),
+\tag{3.4}
+\]
+
+其中下确界在有限图上若允许环则取简单路径/无负圈路径；当 $\ell\ge0$ 时有限图保证最小值存在（长度为 $n$ 的路径可去除零代价环，见命题 3）。
+
+\textbf{定义 3.7（离散联络与沿路径运输）} 把 $T_{ab}$ 解释为从纤维 $X_a$ 到 $X_b$ 的\textbf{离散平行运输}。沿路径 $\gamma=(v_0,\dots,v_n)$ 的合成运输为
+
+\[
+T_\gamma:=T_{v_{n-1}v_n}T_{v_{n-2}v_{n-1}}\cdots T_{v_0v_1}:X_{v_0}\to X_{v_n}.
+\tag{3.5}
+\]
+
+若边为双向且 $T_{ba}$ 是 $T_{ab}$ 的逆（在有限格点上要求乘积等于单位阵），则称耦合是\textbf{可逆的}。
+
+\textbf{定义 3.8（圈和乐与离散曲率）} 对闭合圈 $\gamma=(v_0,v_1,\dots,v_n=v_0)$，定义其\textbf{和乐（holonomy）} 为 $H_\gamma:=T_\gamma-I_{d_{v_0}}\in L_P^{d_{v_0}\times d_{v_0}}$。定义圈曲率标量
+
+\[
+\kappa(\gamma):=\|H_\gamma\|_{F}\quad\text{（Frobenius 范数）},\qquad
+\kappa_{\max}:=\max_{\gamma\text{ 为简单圈}}\kappa(\gamma).
+\tag{3.6}
+\]
+
+若所有简单圈 $\kappa(\gamma)=0$，称耦合场\textbf{平坦（flat）}；否则称\textbf{有曲率}。这是与“耦合运输不闭合”的直接几何量：它不需要连续联络的 Levi-Civita 条件，也不等同于图上 Ricci 曲率（Forman/Ollivier/Lin--Lu--Yau）。与他们的关系见 \S{}6.1，完整公理化对应留作 \texttt{[缺口]}。
+
+\textbf{定义 3.9（离散 Dirichlet 能量与联络 Laplacian）} 对每条无向边固定一个方向 $e=(a,b)\in E_P$（$a$ 为尾、$b$ 为头），给定 $T_{ab}:X_a\to X_b$ 与对称正定 $W_{ab}\in L_P^{d_b\times d_b}$（作用在 $X_b$ 上）；若同时给出反向数据 $(T_{ba},W_{ba})$，约定不重复计入能量（或显式要求 pullback 相容 $W_{ba}=(T_{ab}^{-1})^{\top}W_{ab}T_{ab}^{-1}$，$T_{ab}$ 可逆时）。定义边残差 $r_e:=x_b-T_{ab}x_a\in X_b$ 与\textbf{耦合 Dirichlet 能量}
+
+\[
+\mathcal E(x):=\frac12\sum_{e=(a,b)\in E_P}r_e^{\top}W_{ab}r_e
+=\frac12\sum_{e=(a,b)\in E_P}\bigl(x_b-T_{ab}x_a\bigr)^{\top}W_{ab}\bigl(x_b-T_{ab}x_a\bigr).
+\tag{3.7}
+\]
+
+其关于 $x_a$、$x_b$ 的一阶变分给出\textbf{联络 Laplacian}（按边求和，两端类型分别落在 $X_a$、$X_b$）：
+
+\[
+(\Delta_\nabla x)_a:=\sum_{e=(a,b)\in E_P}-T_{ab}^{\top}W_{ab}\bigl(x_b-T_{ab}x_a\bigr),\qquad
+(\Delta_\nabla x)_b:=\sum_{e=(a,b)\in E_P}W_{ab}\bigl(x_b-T_{ab}x_a\bigr);
+\tag{3.8}
+\]
+
+对任意节点 $c$，合并所有以 $c$ 为尾的边与以 $c$ 为头的边：
+
+\[
+(\Delta_\nabla x)_c=\sum_{e=(c,b)\in E_P}-T_{cb}^{\top}W_{cb}r_e+\sum_{e=(a,c)\in E_P}W_{ac}r_e.
+\]
+
+（1/2 因子在求导时与二次型的 2 抵消；$T_{ab}^{\top}W_{ab}r_e\in X_a$、$W_{ab}r_e\in X_b$，类型匹配。）称满足 $\Delta_\nabla x=0$ 的截面为\textbf{离散调和截面}。当 $T=I$、$W=w$ 为标量权重时，两端的贡献都化为 $w_{ab}(x_a-x_b)$ 与 $w_{ab}(x_b-x_a)$：
+
+\[
+\Delta_\nabla x=\sum_{b\sim a}w_{ab}(x_a-x_b)=(L_w x)_a,
+\tag{3.9}
+\]
+
+即标准加权图 Laplacian $L_w=D_w-A_w$。
+
+\textbf{定义 3.10（离散 Bellman 算子与最优值）} 给定边作用量核 $\ell$（以及折扣因子 $\gamma_B\in(0,1]$），定义作用在值函数 $J:\bigsqcup_a X_a\to L_P\cup\{+\infty\}$ 上的 \textbf{Bellman 算子}
+
+\[
+(B_{\ell,\gamma_B}J)(a,x):=\min_{\substack{b:(a,b)\in E_P\\ y\in X_b}}\Bigl\{\ell_{ab}(x,y)+\gamma_B\,J(b,y)\Bigr\}.
+\tag{3.10}
+\]
+
+给定终端集 $T_{\rm term}\subseteq\mathcal A_P$ 与终端值 $\Phi_T$，在 $T_{\rm term}$ 上强制 $J(a,x)=\Phi_T(x)$，在非终端节点递归应用 $B_{\ell,\gamma_B}$。记
+
+\[
+J^\star(a,x):=\inf_{\gamma:\,(a,x)\leadsto T_{\rm term}} S_\gamma
+\tag{3.11}
+\]
+
+为从状态 $(a,x)$ 到终端的最小作用量（其中 $S_\gamma$ 按 (3.3) 取 $\Psi\equiv0$）。当 $\gamma_B<1$ 时作用量按步长折扣；当 $\gamma_B=1$ 时要求终止/无负圈条件（见命题 1）。有限格点 $L_P$ 与有限纤维 $X_b$ 确保 (3.10) 中的 $\min$ 由有限个元素取得（若 $E_P$ 有限），因此\textbf{不需要连续紧性或存在性定理}。
+
+\subsection{3.3 连续化是工具而非本体}
+
+\textbf{定义 3.11（精度细化/粗粒化态射）} 设 $P\prec Q$。精度 $Q$ 下的图 $G_Q$ 称为 $G_P$ 的一个\textbf{细化（refinement）}，若存在满射
+
+\[
+q_{Q\to P}:\mathcal A_Q\twoheadrightarrow\mathcal A_P
+\]
+
+以及边覆盖映射，使得细层的节点按 $q$ 落到粗层节点，且细层的耦合数据在 $q$ 下可聚合为粗层数据（具体聚合方式由 RG 原语给出，见 \S{}4.4）。反向的映射称为\textbf{粗粒化} $\mathfrak R_{Q\to P}$。
+
+\textbf{定义 3.12（连续嵌入作为可选工具）} 若需要做分析比较（例如证明收敛率、引用经典微分方程定理），可以选择一个连续空间 $M$（流形或欧氏空间）与映射 $\iota_P:\coprod_a X_a\to M$，并要求 $\iota_P$ 把每条耦合边映为 $M$ 中的一段路径、把 (3.1) 的离散作用量映为连续作用量的离散采样。本文把 $(\iota_P,M)$ 称为一个\textbf{分析嵌入}，它不进入 $\mathbb T_P$ 的定义 (3.2)。
+
+\textbf{命题 3.1（定义的嵌入无关性）} 定义 3.1--3.10 中的全部对象（$G_P$、$X_a$、$T_{ab}$、$W_{ab}$、$\ell_{ab}$、$S_\gamma$、$d_{\mathcal M}$、$H_\gamma$、$\Delta_\nabla$、$B_{\ell,\gamma_B}$、$J^\star$）只依赖有限集合与有限格点上的运算，不依赖任何连续流形、坐标卡、测度或拓扑的选取；因此“离散张量几何是否需要连续嵌入”这一问题的答案为否：连续嵌入不是定义 (3.2) 的前提。
+
+\textbf{证明思路} 逐项检查定义：$G_P$ 是有限图；$X_a=L_P^{d_a}$ 是有限集；$T_{ab},W_{ab}$ 是有限矩阵；$S_\gamma$ 是有限和；$d_{\mathcal M}$ 是有限图的路径最短值（在 $\ell\ge0$ 下由命题 3 保证取到）；$H_\gamma$ 是矩阵差与范数；$\Delta_\nabla$ 是有限线性组合；$B_{\ell,\gamma_B}$ 是有限集上的最小值。以上没有一处引用 $\mathbb R$ 的完备性或光滑结构。$\square$
+
+\textbf{注 3.1} 命题 3.1 的“不依赖连续嵌入”仅针对定义的可构造性；它不声称离散对象与连续对象之间的所有分析定理都能自动迁移。连续化仍然是证明收敛率、误差界与对偶性的有用工具（见 \S{}5.5 与 \S{}8）。
+
+\bigskip\hrule\bigskip
+
+\section{\S{}3.4 四原语：正式命名、类型与占位对应}
+
+\texttt{COMMON/axioms.md} 记号表记四个原语为占位 $\mathsf U_1,\dots,\mathsf U_4$，并注明“以 P2 稿定名为准”。本文正式定名如下（表的“对应公理”给出其主要约束来源；“载体”给出其操作的具体对象）：
+
+{\small
+\begin{longtable}{p{\dimexpr 0.07\linewidth-2\tabcolsep\relax}p{\dimexpr 0.10\linewidth-2\tabcolsep\relax}p{\dimexpr 0.19\linewidth-2\tabcolsep\relax}p{\dimexpr 0.39\linewidth-2\tabcolsep\relax}p{\dimexpr 0.25\linewidth-2\tabcolsep\relax}}
+\toprule
+占位 & 正式记号 & 中文名 / 英文名 & 类型签名（输入 $\to$ 输出） & 主要对应 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\mathsf U_1$ & $\mathsf{AX}$ & \textbf{轴结晶} / Axis Crystallization & $(P,\sim_P,\mathcal D)\mapsto(\mathcal A_P,\{X_a\},\mathcal S(P))$ & AX1 / A1 \\
+$\mathsf U_2$ & $\mathsf{CP}$ & \textbf{耦合传输} / Coupling Transport & $(\mathcal A_P,E_P,\{d_a\})\mapsto(\{T_{ab}\},\{W_{ab}\},\{\ell_{ab}\},\{\Delta_\nabla,H_\gamma\})$ & AX3 / A3 \\
+$\mathsf U_3$ & $\mathsf{BV}$ & \textbf{Bellman 变分} / Bellman Variation & $(\ell,\Phi_T,\gamma_B)\mapsto(S_\gamma,B_{\ell,\gamma_B},J^\star)$ & AX3 / A3（及 AX2 的态射作用） \\
+$\mathsf U_4$ & $\mathsf{RG}$ & \textbf{关系重整化} / Relational Renormalization & $(\mathbb T_Q,\pi_{Q\to P})\mapsto(\mathbb T_P,\mathrm{Inv}_{\mathfrak R})$ & AX3 + AX1（多尺度合法性） \\
+\end{longtable}
+}
+
+以下给出四个原语的形式定义。
+
+\textbf{定义 3.13（原语 $\mathsf{AX}$：轴结晶）} 设 $\mathcal D$ 是原始区分集（观察者可区分的最小判别集合，有限），$\sim_P$ 是 $\mathcal D$ 上的一个等价关系，表示在精度 $P$ 下“不可区分”的判别。定义
+
+\[
+\mathcal A_P:=\mathcal D/{\sim_P},
+\tag{3.12}
+\]
+
+即轴集合是精度相关区分的商集；每个轴 $a\in\mathcal A_P$ 的局部纤维取 $X_a:=L_P^{d_a}$，其中 $d_a$ 是该轴上的可观测自由度数目（有限）。由此定义
+
+\[
+\mathcal S(P):=\bigl\{\mathbb T_P\text{ 满足 \S{}3.1--3.2 与 AX1--AX4 约束}\bigr\}.
+\tag{3.13}
+\]
+
+$\mathsf{AX}$ 的输出即 $(\mathcal A_P,\{X_a\},\mathcal S(P))$。当 $P$ 细化时，$\sim_P$ 只可能变细（更多区分被分辨），对应 AX1 的单调性，见 \S{}4.1。
+
+\textbf{定义 3.14（原语 $\mathsf{CP}$：耦合传输）} 输入轴图 $(\mathcal A_P,E_P)$ 与纤维维数。$\mathsf{CP}$ 为每条边 $(a,b)$ 输出耦合数据 $(T_{ab},W_{ab})$ 并由此计算：
+
+\begin{enumerate}
+  \item 边作用量 $\ell_{ab}$（默认取 (3.1)）；
+  \item 沿路径运输 $T_\gamma$、圈和乐 $H_\gamma$ 与曲率标量 $\kappa(\gamma)$（定义 3.7--3.8）；
+  \item 联络 Laplacian $\Delta_\nabla$（定义 3.9）与 Dirichlet 能量 $\mathcal E$。
+\end{enumerate}
+
+约束：$T_{ab}\in L_P^{d_b\times d_a}$；$W_{ab}$ 对称半正定；$\ell_{ab}\ge0$（允许终端势为负，但要求总作用量有下界，见 AX3）。耦合矩阵的支撑（哪些边存在）由图 $G_P$ 决定；本文不假设全连接，稀疏性由 $E_P$ 的规模约束。
+
+\textbf{定义 3.15（原语 $\mathsf{BV}$：Bellman 变分）} 输入边作用量核 $\ell$、终端数据 $(T_{\rm term},\Phi_T)$ 与折扣 $\gamma_B\in(0,1]$。$\mathsf{BV}$ 输出：
+
+\begin{enumerate}
+  \item 路径作用量泛函 $S_\gamma$（(3.3)）；
+  \item Bellman 算子 $B_{\ell,\gamma_B}$（(3.10)）；
+  \item 最小作用量值 $J^\star$（(3.11)）。
+\end{enumerate}
+
+$\mathsf{BV}$ 同时接受场内态射 $\mathcal O,\mathcal Do,M_x$ 的复合作为作用量核的一部分（AX2 的类型约束）：态射对场的作用必须通过 $\ell$ 或终端势进入，或通过 $B_{\ell,\gamma_B}$ 的值函数变换实现；这一接口保证“观测/行动”与“变分”共享同一载体，而不用场外特设算子。
+
+\textbf{定义 3.16（原语 $\mathsf{RG}$：关系重整化）} 输入精度 $Q$ 下的离散张量场 $\mathbb T_Q$ 与一个粗粒化映射 $\mathfrak R_{Q\to P}:\mathbb T_Q\to\mathbb T_P$（由划分 $\pi:\mathcal A_Q\to\mathcal A_P$ 与边聚合规则给出）。$\mathsf{RG}$ 输出粗粒化场 $\mathbb T_P$ 以及一个\textbf{关系态射不变性判据}
+
+\[
+\mathrm{Inv}_{\mathfrak R}(m)\in\{\top,\bot\},\qquad
+\mathrm{Inv}_{\mathfrak R}(m):=\bigl[\mathfrak R\circ m_Q = m_P\circ\mathfrak R\bigr]
+\tag{3.14}
+\]
+
+对指定的关系态射族 $\mathcal M=\{m\}$（至少包含恒等态射、AX2 的 $\mathcal O,\mathcal Do,M_x$ 与 BV 的 Bellman 一步算子）逐条判定。若某 $m$ 的判据为 $\bot$，则称该粗粒化\textbf{破坏关系态射}，按 A3 必须撤回导致误合并的低精度等价类或细化划分；若全部保持，则称 $\mathfrak R$ 是\textbf{合法的}（对应“同一轴的多尺度展开”）。
+
+\begin{quote}
+\textbf{关于占位对应与系列一致性}：本文规定 $\mathsf U_1=\mathsf{AX}$、$\mathsf U_2=\mathsf{CP}$、$\mathsf U_3=\mathsf{BV}$、$\mathsf U_4=\mathsf{RG}$。其他篇引用 $\mathsf U_1,\dots,\mathsf U_4$ 时可按此对应；若总纲需要调整，只需改本表与本稿附录 A 的映射，不改变 AX1--AX4 编号。
+\end{quote}
+
+\bigskip\hrule\bigskip
+
+\section{\S{}4 公理 AX1--AX4 的形式化}
+
+\texttt{COMMON/axioms.md} 给出 A1--A4 的叙述性表述；本节给出可类型化、可判定、有限化的 AX1--AX4 版本（编号保持与 A1--A4 对应，本稿称为 AX1--AX4 以便形式化引用）。所有公理均限定在有限精度层级 $\Pi$ 与有限集合上，以便 AX4 的有限证伪与 \S{}7 的验证计划执行。
+
+\subsection{4.1 AX1（轴涌现与精度单调）}
+
+\begin{itemize}
+  \item \textbf{取值域}：精度层级 $P\in\Pi$；原始区分有限集 $\mathcal D$；等价关系 $\sim_P\subseteq\mathcal D\times\mathcal D$。
+  \item \textbf{类型}：$\mathsf{AX}:(P,\sim_P,\mathcal D)\mapsto(\mathcal A_P,\{X_a\},\mathcal S(P))$，其中 $\mathcal A_P=\mathcal D/{\sim_P}$，$X_a=L_P^{d_a}$。
+  \item \textbf{约束}：
+
+\begin{enumerate}
+  \item \textbf{非先验性}：在最低精度 $P_0$ 若无任何外部区分输入，则 $|\mathcal A_{P_0}|=1$；轴的多样性只能由精度提升与区分细化产生（对应 A1“轴不是先验容器”）。
+  \item \textbf{细化单调性}：对 $P\prec Q$，要求 $\sim_Q\subseteq\sim_P$（更高精度不可区分关系更细），从而存在自然满射 $q_{Q\to P}:\mathcal A_Q\twoheadrightarrow\mathcal A_P$。对结构集合，要求存在提升（细化截面）$\widehat{\cdot}:\mathcal S(P)\to\mathcal S(Q)$ 使得 $q_{Q\to P}\circ\widehat{\mathbb T_P}$ 在结构层面回到 $\mathbb T_P$，即 $\mathcal S(P)$ 是 $\mathcal S(Q)$ 的商结构。
+
+\begin{quote}
+这是对 \texttt{COMMON/axioms.md} 中“$\mathcal S(P)\subseteq\mathcal S(P')$”的精确化建议：由于轴在细化后可能分裂，简单的集合包含需要经由满射商映射与截面来表述（本稿采用“商嵌入”版本，并在提交信息中标注为 COMMON 修改建议）。
+\end{quote}
+  \item \textbf{有限性}：$\mathcal A_P$、$X_a$、$E_P$ 均为有限集合；$p\le p_{\max}$，精度递归终止于符号普朗克常数/传感器一次机械加工（A2）或预算 $\Pi$。
+\end{enumerate}
+  \item \textbf{可判定谓词}：$\mathrm{Finite}(\mathcal A_P)$、$\mathrm{Refines}(Q,P):=[\sim_Q\subseteq\sim_P]$、$\mathrm{QuotientConsistent}(q_{Q\to P})$ 均可在有限集合上检查。
+\end{itemize}
+
+\subsection{4.2 AX2（行动与测量的内生化）}
+
+\begin{itemize}
+  \item \textbf{取值域}：离散张量场状态空间 $\mathcal X_P=\prod_a X_a$；事件流索引集 $\mathcal I$（有限或可数离散）；态射族
+
+\[
+\mathcal O_P,\ \mathcal Do_P,\ M_x:\mathcal X_P\to\mathcal X_P\times\mathcal I^{*}
+\]
+
+（写成带事件写出的映射；$M_x$ 为以 $x$ 为参数的测量态射）。
+  \item \textbf{类型}：
+
+\begin{enumerate}
+  \item 被动观测 $\mathcal O_P$、主动干预 $\mathcal Do_P$、测量 $M_x$ 都是 $\mathbb T_P$ 上的场内态射（可复合、有类型），不再作为场外元参数；
+  \item 测量必写入事件流：对任意 $\mathbb T_P$ 与测量参数 $x$，$M_x(\mathbb T_P)=(\mathbb T_P',\mathrm{ev})$ 满足 $\mathrm{ev}\neq\varnothing$（对应“观察者效应/测量写入事件流”）；
+  \item 共享耦合代数：态射复合与耦合矩阵运算在同一载体上，定义对易子
+
+\[
+[\mathcal O_P,\mathcal Do_P]_{\mathbb T_P}:=\bigl(\mathcal O_P\circ\mathcal Do_P-\mathcal Do_P\circ\mathcal O_P\bigr)(\mathbb T_P)
+\tag{4.1}
+\]
+
+及其判定谓词 $\mathrm{Comm}_P(\mathcal O,\mathcal Do):=[\,\|\cdot\|_{F}\le \varepsilon_P\,]$（在精确有限算术下取 $\varepsilon_P=0$）。
+\end{enumerate}
+  \item \textbf{约束}：$[\mathcal O,\mathcal Do]$ 的取值在 $X_a$ 中逐节点可算；若不为零，则记录“观察者效应强度” $\|[\mathcal O,\mathcal Do]\|$，其与非对易程度成比例。完整对易代数、探针轴切片与 P3 的定理不在本文展开，本文只固定类型与可判定性（供 \S{}7 的验证清单使用）。
+\end{itemize}
+
+\subsection{4.3 AX3（双轴几何、Bellman 变分与重整化）}
+
+\begin{itemize}
+  \item \textbf{取值域}：
+
+\begin{itemize}
+  \item 双轴图 $G_P^{\rm bi}=(\mathcal A_P,E_{P,\pi},E_{P,\alpha})$：节点共享，$E_{P,\pi}$ 是探针轴边集（测量/分辨率切片），$E_{P,\alpha}$ 是行动轴边集；当需要统一变分时取 $E_P:=E_{P,\pi}\cup E_{P,\alpha}$，并允许按边标签区分作用量核。
+  \item 边作用量核 $\ell:E_P\times X\times X\to L_P^{\ge 0}\cup\{+\infty\}$；终端势 $\Phi_T:X\to L_P$；折扣 $\gamma_B\in(0,1]$（或 $\gamma_B=1$ 且满足无负圈/有向无环条件）。
+  \item 值函数 $J:\bigsqcup_a X_a\to L_P\cup\{+\infty\}$；粗粒化映射 $\mathfrak R_{Q\to P}$。
+\end{itemize}
+  \item \textbf{约束}：
+
+\begin{enumerate}
+  \item \textbf{有限取值}：所有 $L_P$ 运算在有限格点内完成；若 $\gamma_B=1$，要求每条允许路径有限步到达终端或环作用量非负（无负圈）。
+  \item \textbf{Bellman $\approx$ 最小作用量}：在约束 1 下，$J$ 是 $B_{\ell,\gamma_B}$ 的不动点当且仅当 $J=J^\star$（严格陈述与证明见命题 1；有限格点上的数值舍入误差由 \S{}5.6 控制）。
+  \item \textbf{双轴相容}：$E_{P,\pi}$ 与 $E_{P,\alpha}$ 上的态射共享节点与纤维；探针切片决定 $\mathcal S(P)$ 的可分辨结构，行动路径由 BV 原语评价（避免两套独立空间）。
+  \item \textbf{重整化合法性}：对 $\mathfrak R_{Q\to P}$ 与指定关系态射族 $\mathcal M$，必须逐条判定 $\mathrm{Inv}_{\mathfrak R}(m)$（(3.14)）；仅当全部为 $\top$ 时 $\mathfrak R$ 合法；否则必须撤回相应的低精度等价类合并（不得把破裂当作压缩误差吸收）。
+\end{enumerate}
+  \item \textbf{可判定谓词}：$\mathrm{BellmanFixed}(J,B_{\ell,\gamma_B})$（有限状态逐一检查）、$\mathrm{NoNegativeCycle}(G_P,\ell)$（Bellman--Ford 检测或有限枚举简单圈）、$\mathrm{Inv}_{\mathfrak R}(m)$（有限状态上逐点检查等式）。
+\end{itemize}
+
+\subsection{4.4 AX4（有限证伪与最薄场外边界）}
+
+\begin{itemize}
+  \item \textbf{取值域}：有限测试集 $\mathcal Q_b$（问题/断言集合，随预算 $b$ 有限）；预算参数 $b\in\mathbb N$；三值真值域
+
+\[
+\mathbb B_3:=\{\top,\bot,\mathrm{UNKNOWN}\};
+\]
+
+场外有限证伪规则集 $\mathcal L_0$（有限条可机械检查的推理/判定规则）；硬预算停机律 $\Pi:\mathrm{Trace}\to\mathbb N$（每步消耗至少 1 单位，轨迹长度 $\le\Pi$）。
+  \item \textbf{类型}：
+
+\begin{itemize}
+  \item 场内对象：$G_P$、纤维、耦合矩阵、作用量、态射 $\mathcal O,\mathcal Do,M_x$、代价、终端势全部是一等公民，可被场内态射引用、组合、提议修改（以数据形式）。
+  \item 场外对象：$\mathcal L_0$ 与 $\Pi$ 不属于 $\mathbb T_P$；不存在场内态射能把它们替换为别的规则集；对它们的修改只能作为场内候选（数据）提出，由场外边界闸门决定是否接受。
+  \item 判定函数 $\mathrm{Judge}_{\mathcal L_0,\Pi}:\mathcal Q_b\to\mathbb B_3$。
+\end{itemize}
+  \item \textbf{约束}：
+
+\begin{enumerate}
+  \item \textbf{有限停机}：对任意输入，$\mathrm{Judge}$ 在不超过 $\Pi(\mathrm{input})$ 步内返回；超出即返回 $\mathrm{UNKNOWN}$。
+  \item \textbf{诚实性}：返回 $\top$ 必须附带可在 $\mathcal L_0$ 中机械检查的证书（或可复现实验日志引用）；无法在预算内获得证书时返回 $\mathrm{UNKNOWN}$ 或 $\bot$（依规则），不得编造数值/引用/证明。
+  \item \textbf{边界不可篡改}：$\mathcal L_0,\Pi$ 的标识与行为在场外固定；场内候选修改被记录为数据并交给场外闸门，场内无法自行“生效”。
+  \item \textbf{一切入场}：不存在“场外特设算子”来直接操纵值函数或耦合矩阵；所有操作必须由场内态射的复合/耦合矩阵运算表达。
+\end{enumerate}
+  \item \textbf{与 AX1--AX4 验证的关系}：本仓原型把 18 项检查实现为对有限模型/规则集返回 $\top$/$\bot$/$\mathrm{UNKNOWN}$ 的计数，实测 \texttt{PASS=18 FAIL=0 PENDING=0}（seed=20261215）；其中 AX4 项 14--17 为最小结构化检查。范围限有限实例（\S{}7.2）。
+\end{itemize}
+
+\subsection{4.5 公理与类型的汇总表}
+
+{\small
+\begin{longtable}{p{\dimexpr 0.08\linewidth-2\tabcolsep\relax}p{\dimexpr 0.18\linewidth-2\tabcolsep\relax}p{\dimexpr 0.30\linewidth-2\tabcolsep\relax}p{\dimexpr 0.25\linewidth-2\tabcolsep\relax}p{\dimexpr 0.19\linewidth-2\tabcolsep\relax}}
+\toprule
+公理 & 约束的原语 & 取值域/类型要点 & 有限可判定约束 & 本文命题/实验 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+AX1 & $\mathsf{AX}$ & $P\in\Pi$，$\sim_P$ 于有限 $\mathcal D$，$\mathcal A_P=\mathcal D/{\sim_P}$ & 细化满射、商结构一致、$P$ 有限层级 & 命题 3.1、\S{}7 清单 1--4 \\
+AX2 & $\mathsf{AX},\mathsf{CP},\mathsf{BV}$ 上的态射 & $\mathcal O,\mathcal Do,M_x:\mathcal X_P\to\mathcal X_P\times\mathcal I^*$ & 事件非空、对易子可算、类型闭合 & \S{}7 清单 5--8 \\
+AX3 & $\mathsf{CP},\mathsf{BV},\mathsf{RG}$ & 双轴图、$\ell\ge0$、$B_{\ell,\gamma_B}$、$\mathfrak R_{Q\to P}$ & Bellman 不动点、无负圈、$\mathrm{Inv}_{\mathfrak R}$ & 命题 1--5、\S{}7 清单 9--13 \\
+AX4 & 全部 & $\mathbb B_3$、$\mathcal L_0$、$\Pi$、场内外分层 & 预算停机、证书检查、场外不可写 & \S{}7 清单 14--18 \\
+\end{longtable}
+}
+
+\bigskip\hrule\bigskip
+
+\section{\S{}5 主要命题与证明思路}
+
+以下命题均在 \S{}3 的有限离散定义下陈述。默认 $\mathbb T_P$ 满足 AX1--AX4 的类型约束；证明中若需额外条件（凸性、光滑性、无溢出）均显式写出，不足处标 \texttt{[缺口]}。
+
+\subsection{5.1 命题 1：Bellman 最优性方程 = 离散最小作用量原理}
+
+\textbf{命题 1（离散 Bellman--最小作用量等价）} 设 $G_P$ 有限，纤维 $X_a$ 有限，$\ell_{ab}\ge0$。给定终端集 $T_{\rm term}$ 与终端值 $\Phi_T$，考虑以下两种情形之一：
+
+(a) \textbf{折扣情形}：$\gamma_B\in(0,1)$，且作用量按折扣累积（在 (3.3) 中第 $k$ 步乘 $\gamma_B^{k-1}$，或等价的递归定义 (3.10)）；
+
+(b) \textbf{无折扣非负情形}：$\gamma_B=1$，且所有边作用量 $\ell_{ab}\ge0$、所有允许路径在有限步内到达终端或存在非负环、且终端值 $\Phi_T$ 有界（在有限 $L_P$ 上自动有界）。
+
+则在任意初始状态 $(a,x)$ 上，值函数 $J^\star(a,x)$（(3.11)）满足 Bellman 方程
+
+\[
+J^\star(a,x)=\min_{b,y}\bigl\{\ell_{ab}(x,y)+\gamma_B J^\star(b,y)\bigr\},
+\quad (a,x)\notin T_{\rm term},
+\qquad
+J^\star(a,x)=\Phi_T(x),\quad a\in T_{\rm term},
+\tag{5.1}
+\]
+
+且 $J^\star$ 是满足该边界条件的唯一有界解（折扣情形下唯一；无折扣情形下在“所有状态可到终端/无负圈”的适当条件下唯一，见证明）。换言之，\textbf{Bellman 最优性方程是离散路径作用量最小化的局部差分形式}，即离散最小作用量原理。
+
+\textbf{证明思路}
+
+\begin{enumerate}
+  \item \textbf{可行性（Bellman 固定点 $\Rightarrow$ 最优值）}： 记 $B$ 为 Bellman 算子 (3.10)（含折扣 $\gamma_B$）。对任意从 $(a,x)$ 出发的有限路径 $\gamma=((a,x),(b,y),\dots,\mathrm{term})$，由递归展开得
+
+\[
+J^\star(a,x)\le \ell_{ab}(x,y)+\gamma_B J^\star(b,y),
+\]
+
+因为取该路径首位 $(b,y)$ 后余下部分是最优值的可行候选。对所有 $(b,y)$ 取最小值得 $J^\star\le B J^\star$（在边界与终端一致）。反向不等式：对任意 $\varepsilon>0$（有限格点上取 $\varepsilon=2^{-p}$ 的最小单位），由下确界定义存在一条路径 $\gamma$ 使 $S_\gamma\le J^\star+\varepsilon$；取首位 $(b,y)$，其余路径从 $(b,y)$ 出发，由 $J^\star(b,y)\le$ 其余作用量得 $J^\star+\varepsilon\ge \ell_{ab}(x,y)+\gamma_B J^\star(b,y)\ge B J^\star$。令 $\varepsilon\to$ 最小格点单位即得 $J^\star\ge BJ^\star$，故 $J^\star=BJ^\star$。路径长度有限与终端边界保证展开合法。
+\end{enumerate}
+
+\begin{enumerate}
+  \item \textbf{唯一性}：折扣情形下 $B$ 在 sup 范数下是压缩映射：对任意 $J_1,J_2$，
+
+\[
+\|BJ_1-BJ_2\|_\infty\le\gamma_B\|J_1-J_2\|_\infty<\|J_1-J_2\|_\infty,
+\]
+
+有限状态空间上压缩映射有唯一不动点，故 $J^\star$ 唯一。无折扣非负情形：若 $J_1,J_2$ 是两解，从任意状态沿最优/最短路展开，任一长度为 $n$ 的路径给出 $|J_1-J_2|\le \gamma_B^n \|J_1-J_2\|$（折扣）或差值沿有限路径传递并在终端归零；无负圈与非负边保证可把差限制在简单路径/终端上，从而差为 $0$。若存在零作用量环，差在环上不变但仍由非负性与终端边界确定；完整的一般图唯一性条件见 \texttt{[缺口]}（例如允许零环时的规范选择需固定终端可达性）。
+\end{enumerate}
+
+\begin{enumerate}
+  \item \textbf{与“最小作用量原理”的对应}：将 (5.1) 写成“最优代价 = 最小值原理”，即
+
+\[
+J^\star(a,x)=\min_{\gamma:\,(a,x)\leadsto T_{\rm term}} S_\gamma,
+\]
+
+是路径空间上的全局极小化；Bellman 方程是其动态规划拆分（最优性原理）。因目标泛函是可加的、定义在有限离散路径上，全局极小值与局部递归最小在约束下等价。$\square$
+\end{enumerate}
+
+\textbf{注 5.1} 命题 1 使用“最小值原理”而非连续变分的“驻值条件”：它要求的是 $\min$ 而不是 $\delta S=0$，这正是 Bellman 方程与 Euler--Lagrange 方程的本质差别。命题 2 说明在凸性/光滑性下二者的关系。
+
+\subsection{5.2 命题 2：与离散 Euler--Lagrange 方程的关系}
+
+\textbf{命题 2（Bellman 最优轨线与离散 Euler--Lagrange）} 设时间/步数 $k=0,\dots,N$ 构成路径，局部 Lagrange 量 $L_k(q_{k-1},q_k)$ 定义在有限离散状态集（$q_k\in\mathcal Q_k$）上，作用量 $S(q_0,\dots,q_N)=\sum_{k=1}^N L_k(q_{k-1},q_k)+\Phi_N(q_N)+\Phi_0(q_0)$。假设：
+
+\begin{enumerate}
+  \item $L_k$ 在实值延拓上关于 $q_k$ 可微（或有限差分意义下离散凸）；
+  \item 最优值问题 $\inf S$ 存在唯一内部最优轨线 $\{q_k^\star\}$（边界 $q_0$ 固定或终端自由但 $\partial\Phi_N$ 给定）；
+  \item 允许忽略格点离散化误差（或直接使用差分算子）。
+\end{enumerate}
+
+（证明只用路径目标 $S$ 关于 $q_k$ 的\textbf{直接一阶必要条件}，只需 $L_k,L_{k+1},\Phi_k$ 可微，\textbf{不需要}值函数 $J_k$ 可微，也不使用包络定理。有限离散状态集 $\mathcal Q_k$ 的最优解若落在格点边界或不可微点，一阶条件应换成差分/子梯度版本，其精确形式留作 \texttt{[缺口]}。）
+
+则 $\{q_k^\star\}$ 满足\textbf{离散 Euler--Lagrange 方程}
+
+\[
+D_2 L_{k}(q_{k-1}^\star,q_k^\star)+D_1 L_{k+1}(q_k^\star,q_{k+1}^\star)
++\nabla\Phi_k(q_k^\star)=0,\qquad k=1,\dots,N-1,
+\tag{5.2}
+\]
+
+其中 $D_1,D_2$ 分别对第一、第二自变量求（离散）偏导，$\Phi_k$ 为节点势（若存在）。反之，若离散凸性成立且轨线满足 (5.2) 与边界条件，则该轨线是 Bellman 最优轨线。
+
+\textbf{证明思路}
+
+\begin{enumerate}
+  \item \textbf{Bellman $\Rightarrow$ EL}：由命题 1，Bellman 最优轨线 $\{q_k^\star\}$ 是路径目标 $S(q_0,\dots,q_N)=\sum_{m=1}^N L_m(q_{m-1},q_m)+\Phi_N(q_N)+\Phi_0(q_0)$ 在可行集上的全局最小点。对任意内点 $k\in\{1,\dots,N-1\}$ 与任意允许扰动 $\delta q_k$，极小性给出 $S$ 关于 $q_k$ 的一阶必要条件是 $\partial S/\partial q_k=0$。$S$ 中只含 $L_k(q_{k-1},q_k)$、$L_{k+1}(q_k,q_{k+1})$ 与节点势 $\Phi_k(q_k)$ 三项依赖 $q_k$，且由假设 1 它们可微，于是
+
+\[
+D_2 L_k(q_{k-1}^\star,q_k^\star)+D_1 L_{k+1}(q_k^\star,q_{k+1}^\star)+\nabla\Phi_k(q_k^\star)=0,
+\]
+
+即 (5.2)。此推导不需要值函数 $J_k$ 可微（$J_k$ 是有限个函数的最小值，未必可微），因而删去了旧稿的包络定理步骤；轨道位于有限离散集内部时用差分算子替代导数。终端步给出边界条件。
+\end{enumerate}
+
+\begin{enumerate}
+  \item \textbf{EL $\Rightarrow$ Bellman}：在离散凸性下，$p\mapsto L_{k+1}(q,p)+J_{k+1}(p)$ 为凸函数，一阶条件 (5.2) 给出全局最小点，故满足 EL 的轨线逐点满足 Bellman 递归，从而与 $J^\star$ 一致。
+\end{enumerate}
+
+\begin{enumerate}
+  \item \textbf{反例/边界}：若 $L$ 非凸、存在多个局部极小、或有离散格点不可微的“跳变”，一阶条件只给出驻点而非极小点，EL 与 Bellman 不一致；在有限格点上应使用差分/子梯度版本，其精确形式留作 \texttt{[缺口]}。$\square$
+\end{enumerate}
+
+\textbf{注 5.2} 命题 2 澄清了“Bellman = 离散最小作用量”的精确含义：它是\textbf{离散 Hamilton--Jacobi--Bellman（HJB）方程}；当局部作用量是离散 Lagrange 量且满足凸性时，最优轨线与离散变分力学（Marsden--West 传统）的离散 Euler--Lagrange 方程一致。二者不是同一方程的字面改写，而是“值函数方程”与“极值轨线方程”的对偶关系；完整离散 Legendre 变换形式与 HJB 的连续极限留给 \S{}5.5 与 \texttt{[缺口]}。
+
+\subsection{5.3 命题 3：测地线、最短路径与 Dijkstra/Bellman--Ford}
+
+\textbf{命题 3（标量退化与图最短路）} 在命题 1 的设定下，令纤维维数 $d_a=1$（或取常数截面 $x_a\equiv c$），边作用量 $\ell_{ab}(x_a,x_b)=w_{ab}\in L_P^{\ge0}$ 不依赖状态，终端 $\Phi_T\equiv0$。则：
+
+\begin{enumerate}
+  \item $J^\star(a,x)=d_G(a,T_{\rm term})$，即从节点 $a$ 到终端集的加权图最短距离，与 $x$ 无关；最优路径即图上的离散\textbf{测地线}（最短路径）。
+  \item 若所有 $w_{ab}\ge0$，Dijkstra 算法可正确计算 $J^\star$（有限图上以优先级队列实现，复杂度 $O(|E_P|\log|\mathcal A_P|)$）。
+  \item 若允许 $w_{ab}<0$ 但图中无负权圈，Bellman--Ford 算法可正确计算 $J^\star$（复杂度 $O(|\mathcal A_P||E_P|)$）；若存在负权圈，则 $J^\star=-\infty$（在无终端可达或可利用负圈绕行的情形），此时无有限不动点，AX3 要求拒绝该 $\ell$。
+  \item 对一般有限纤维与状态依赖 $\ell$，状态空间 $\mathcal M_P=\{(a,x)\}$ 构成有限\textbf{状态图}，边 $(a,x)\to(b,y)$ 权为 $\ell_{ab}(x,y)$；命题 1 给出其上的 Bellman 方程，命题 3.1--3.3 是其在状态图 $|\mathcal M_P|=\sum_a|X_a|$ 上的直接实例。
+\end{enumerate}
+
+\textbf{证明思路}
+
+(1) 将任意路径的作用量 $\sum w_{e_k}$ 解释为边权之和，$J^\star$ 就是到终端的最小权路径长度；由非负性，最短路径可取无重复节点的简单路径，故长度有界且最小值取到。Bellman 递归 $d(a)=\min_{b\sim a}(w_{ab}+d(b))$、$d(T_{\rm term})=0$ 是标准最短路最优性方程。
+
+(2) Dijkstra 的正确性：非负边权下，按暂定距离升序弹出节点时其距离已最优（交换论证）；有限图保证终止。
+
+(3) Bellman--Ford 的正确性：对边做 $|V|-1$ 轮松弛得到所有简单路径的最小值；无负圈则第 $|V|$ 轮无更新，检测负圈可多跑一轮；存在负圈且可达终端路径可绕行时下确界 $-\infty$，与 AX3 的有限值约束冲突。
+
+(4) 将 $(a,x)$ 作为状态节点即可，边集为所有 $(a,x)\to(b,y)$（$b\in N(a),y\in X_b$，有限），作用量只依赖二元组。$\square$
+
+\textbf{注 5.3} 命题 3 同时是 \S{}8 对“Bellman 只是最短路”反驳的形式化回应基础：标量最短路是\textbf{零纤维、状态无关边权}的退化例子；一般 DTG 保留局部纤维、耦合矩阵、曲率与 RG 判据，这些在标量最短路中不存在。
+
+\subsection{5.4 命题 4：耦合能量、联络 Laplacian 与离散调和截面}
+
+\textbf{命题 4（Dirichlet 能量变分与联络 Laplacian）} 设 $\mathbb T_P$ 为对称可逆耦合的离散张量场，$\mathcal E(x)$ 由 (3.7) 定义。则：
+
+\begin{enumerate}
+  \item $\mathcal E$ 关于 $x$ 的（离散/形式）一阶变分为零当且仅当 $x$ 是离散调和截面：$\Delta_\nabla x=0$（(3.8)）。
+  \item 在标量情形 $T_{ab}=1$、$W_{ab}=w_{ab}\ge0$ 下，$\mathcal E(x)=\frac12\sum_{\{a,b\}}w_{ab}(x_b-x_a)^2$，其变分算子即加权图 Laplacian $L_w=D_w-A_w$；$\mathcal E$ 的极小值由 $L_w$ 的谱决定（零空间为常数截面，若图连通）。
+  \item 对耦合矩阵 $T_{ab}$，平坦条件（所有简单圈 $\kappa(\gamma)=0$）推出存在沿路径一致的平行运输，若图单连通且 $\mathcal E$ 的极小截面存在，则可由 $T_{ab}$ 把局部调和截面拼成整体；非平坦时圈和乐产生非零曲率，$\mathcal E$ 的极小化需在曲率约束下求解（离散规范场论式结构）。完整分类留作 \texttt{[缺口]}。
+\end{enumerate}
+
+\textbf{证明思路}
+
+(1) 对 (3.7) 关于 $x_a$ 求偏导（每条边 $e=(a,b)$ 的方向按定义 3.9 固定）：$\partial\mathcal E/\partial x_a=\sum_{e=(a,b)}-T_{ab}^{\top}W_{ab}(x_b-T_{ab}x_a)$，$\partial\mathcal E/\partial x_b=\sum_{e=(a,b)}W_{ab}(x_b-T_{ab}x_a)$，即 (3.8) 的 $\Delta_\nabla x$。类型上 $-T_{ab}^{\top}W_{ab}(x_b-T_{ab}x_a)\in X_a$、$W_{ab}(x_b-T_{ab}x_a)\in X_b$（旧稿 (3.8) 的 $T_{ba}^{\top}W_{ba}(x_a-T_{ba}x_b)$ 在非标量纤维下类型与指标均不成立，已更正）。验算：$d_a=d_b=2$、$T_{ab}=T\ne I$、$W_{ab}=I$ 时 $\mathcal E=\frac12\|x_b-Tx_a\|^2$，导数分别为 $-T^\top(x_b-Tx_a)$ 与 $x_b-Tx_a$，与 (3.8) 一致；$T=I,W=w$ 退化为 (3.9)。在有限格点上以差分代替导数，条件为对所有允许扰动 $\delta x$ 有 $\langle \Delta_\nabla x,\delta x\rangle=\sum_a\langle(\Delta_\nabla x)_a,\delta x_a\rangle=0$，即 $\Delta_\nabla x=0$。
+
+(2) 代入 $T=I,W=w$ 得二次型 $\frac12\sum w_{ab}(x_b-x_a)^2$；其矩阵形式为 $x^{\top}L_w x$（或 $x^{\top}(L_w/2)x$ 的常数差），$L_w$ 半正定，核由连通分量常数函数张成；谱结论是标准谱图理论（Chung, 1997）。
+
+(3) 平坦性使 $T_\gamma$ 只依赖端点（圈和乐为零），故可在每个连通分量定义势 $\phi_a$ 使 $T_{ab}=\phi_b\phi_a^{-1}$（可逆情形）；此时变换 $\tilde x_a=\phi_a^{-1}x_a$ 把耦合能量化为标量 Dirichlet 能量，从而存在整体调和截面。非平坦情形没有全局规范变换消去 $T_{ab}$，曲率 $\kappa$ 成为障碍；此情形的完整分类与“曲率-能量”不等式留作 \texttt{[缺口]}。$\square$
+
+\subsection{5.5 命题 5：合法粗粒化下的关系态射不变性与价值保持}
+
+\textbf{命题 5（合法 RG 的价值结构保持）} 设 $\mathfrak R_{Q\to P}:\mathbb T_Q\to\mathbb T_P$ 是满足 AX3 条件 4 的合法粗粒化：对所有指定关系态射 $m\in\mathcal M$（至少包括恒等、一步 Bellman 算子 $B_{\ell}$ 以及 AX2 的 $\mathcal O,\mathcal Do,M_x$）有 $\mathfrak R\circ m_Q=m_P\circ\mathfrak R$。进一步设粗粒化的边作用量与值函数满足如下聚合相容条件（对每个纤维等价类）：
+
+\[
+\ell^{P}_{q(a)q(b)}(\mathfrak R x_a,\mathfrak R x_b)
+=\min_{x_a\in[x_a]_{\sim},\,x_b\in[x_b]_{\sim}}\ell^{Q}_{ab}(x_a,x_b)
+\tag{5.3}
+\]
+
+（“粗层边代价 = 细层对应等价类上的最小代价”）或对偶的 max/期望版本（本命题取 min 版本，对应最优值）。则对任意从粗状态 $\bar a$ 到粗终端的最优值，
+
+\[
+J^{\star}_{P}(\mathfrak R(a,x)) = \min_{(a',x')\in[(a,x)]_{\sim}} J^{\star}_{Q}(a',x')
+\tag{5.4}
+\]
+
+（其中右端缩并到等价类），即粗粒度 Bellman 值与细粒度最优值在等价类上的最小值一致；若等价类保持成立，粗粒化是同一轴的多尺度展开；若 $\mathrm{Inv}_{\mathfrak R}(m)=\bot$ 对某个 $m$ 成立，则 (5.4) 不必成立，此时不能把粗化视为同轴的合法压缩，必须撤回导致破坏的合并。
+
+\textbf{证明思路}
+
+\begin{enumerate}
+  \item 由 $\mathfrak R\circ B_Q=B_P\circ\mathfrak R$ 与 (5.3)，对任意 $J$，
+
+\[
+\mathfrak R\bigl(B_{\ell^Q}J\bigr)(\bar a)
+=\min_{\bar b,y\in[\cdot]}\bigl\{\ell^P_{\bar a\bar b}(\bar x,\bar y)+\gamma_B \mathfrak R J(\bar b)\bigr\}
+=B_{\ell^P}(\mathfrak R J)(\bar a).
+\]
+
+即 $\mathfrak R$ 是 Bellman 算子之间的态射。
+  \item 由命题 1，$J^\star_Q$ 是 $B_{\ell^Q}$ 的不动点；由 1，$\mathfrak R(J^\star_Q)$ 是 $B_{\ell^P}$ 的不动点；在压缩/无负圈条件下不动点唯一，故 $\mathfrak R(J^\star_Q)=J^\star_P$，即 (5.4) 的形式（逐等价类取代表值；若需等价类内缩并则对 (5.3) 的 min 在类上取并）。
+  \item 反向：若某 $m$ 不满足不变性，则存在状态使 $\mathfrak R(m_Q)$ 与 $m_P(\mathfrak R)$ 不一致；由 (5.4) 的推导链在该状态断开，粗化值与细化值不必一致。此时把该合并视为“低精度误合并”，按 A3 撤回。$\square$
+\end{enumerate}
+
+\textbf{注 5.4} (5.3) 是一个较强的聚合相容假设；一般的边聚合（如权重平均、KL 投影、范数下确界）需逐一定义并在实验里检验。命题 5 的价值在于把“粗粒化合法性”从直觉变成可检查的交换图 + 聚合等式；其一般化（概率核聚合、随机博弈、非交换态射）标为 \texttt{[缺口]}。
+
+\subsection{5.6 命题 6：有限精度舍入下的 Bellman 压缩界}
+
+\textbf{命题 6（有限格点误差界）} 设 $\ell$ 在精确实数上取值，在有限格点 $L_P$ 上每次运算的舍入误差不超过 $\varepsilon_P=2^{-p}$（加法/乘法的舍入由实现固定）。记 $\widetilde B$ 为在 $L_P$ 上实现的 Bellman 算子，$\widetilde J$ 为 $\widetilde B$ 的 $\gamma_B$-压缩不动点。若每步 Bellman 计算包含 $K$ 次基本运算，则
+
+\[
+\|\widetilde J-J^\star\|_\infty\le \frac{K\varepsilon_P}{1-\gamma_B}
+\tag{5.5}
+\]
+
+（最坏情形上界；$\gamma_B=1$ 时须用有限路径长度 $N$ 乘 $K\varepsilon_P$ 并在无负圈下取简单路径上界 $N\le|\mathcal M_P|$）。因此当 $P$ 提升（$\varepsilon_P\to0$）且 $M$ 足够大无溢出时，离散实现收敛到精确离散解；连续近似的收敛是进一步的可选步骤（见 \S{}7 与实验文档）。
+
+\textbf{证明思路} 由三角不等式与压缩映射的标准扰动引理：$\|\widetilde B J-\ B J\|\le K\varepsilon_P$，故
+
+\[
+\|\widetilde J-J^\star\|
+\le \|\widetilde B\widetilde J-\widetilde B J^\star\|+\|\widetilde B J^\star-J^\star\|
+\le \gamma_B\|\widetilde J-J^\star\|+K\varepsilon_P,
+\]
+
+移项即得。$\square$
+
+\bigskip\hrule\bigskip
+
+\section{\S{}6 与离散微分几何、信息几何、动态规划的差异与提升关系；消解开放问题 A}
+
+\subsection{6.1 与离散微分几何（DDG）的差异}
+
+DDG 已提供图上曲率/Laplacian、离散外微分与离散可积结构（Chung, 1997；Bobenko \& Suris, 2008；Desbrun et al., 2008；Forman, 2003；Ollivier, 2009；Lin--Lu--Yau, 2011）。本文与之的差异：
+
+{\small
+\begin{longtable}{p{\dimexpr 0.13\linewidth-2\tabcolsep\relax}p{\dimexpr 0.34\linewidth-2\tabcolsep\relax}p{\dimexpr 0.53\linewidth-2\tabcolsep\relax}}
+\toprule
+面向 & DDG 典型对象 & 本文 DTG \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+节点 & 固定复形/图的顶点（通常有几何嵌入或固定结构） & 轴节点由 AX1 在精度 $P$ 下结晶，满足细化商结构 \\
+边/耦合 & 标量权/微分形式/曲率定义 & 耦合矩阵 $T_{ab},W_{ab}$，可含纤维方向与和乐曲率 \\
+变分 & 离散 Euler--Lagrange、Dirichlet 能量极小 & Bellman 最小作用量（BV 原语）与离散 EL 的对应（命题 2） \\
+多尺度 & 细分/粗化几何 & RG 原语 + 关系态射不变性判据（AX3；命题 5） \\
+观测者/干预 & 不在体系内 & AX2 提供 $\mathcal O,\mathcal Do,M_x$ 类型接口（与 P3 对接） \\
+边界 & 通常无 & AX4 有限证伪与 $\mathcal L_0,\Pi$ \\
+\end{longtable}
+}
+
+需要诚实说明：本文定义的和乐曲率 $\kappa(\gamma)$ 是“耦合运输的曲率”，与 Forman/Ollivier/Lin--Lu--Yau 的 Ricci 曲率概念不同；我们尚未证明二者之间的等价或定量关系。\texttt{[缺口]}：DTG 的曲率与已知图曲率定义的关系、离散 Gauss--Bonnet 型恒等式、以及耦合 Laplacian 的谱几何性质。
+
+\subsection{6.2 与 Amari 信息几何的差异与离散对应}
+
+Amari 信息几何（Amari, 1985；Amari \& Nagaoka, 2000；Amari, 2016）在连续统计流形 $(\mathcal M,g,\nabla,\nabla^*)$ 上研究 Fisher 度量、对偶联络、KL 散度与指数族。本文的“离散版信息几何”（C-P2-04）目前达到的层级是\textbf{载体层的离散对应}，而不是完整理论：
+
+\begin{itemize}
+  \item \textbf{对应}：统计流形上的点 $\leftrightarrow$ 轴图节点 $a$ 上的概率/状态纤维 $X_a$（有限集）；度量/耦合 $\leftrightarrow$ 边上的耦合矩阵 $W_{ab}$ 与运输 $T_{ab}$；分布之间的散度/作用量 $\leftrightarrow$ 边作用量核 $\ell_{ab}$；粗粒化（充分统计量/马尔可夫核）$\leftrightarrow$ $\mathsf{RG}$ 与关系态射不变性。
+  \item \textbf{尚未建立的}：离散 Fisher 度量（在有限概率单纯形上可定义 $g_{ij}=\sum_x p(x)\partial_i\log p\,\partial_j\log p$，但还需与耦合矩阵、联络相容）；离散 $\alpha$-联络与对偶平坦性；离散 KL 的链式法则与信息投影；离散指数族的表示。以上标为 \texttt{[缺口]}，并与文献比对列入检索计划（见 \texttt{refs.md} 检索方向）。
+  \item \textbf{差异}：信息几何不包含 Bellman 最小作用量与动态规划价值函数（其核心是统计推断的几何）；也不包含 AX1 轴结晶与 AX4 有限证伪边界。反之，本文缺少 Amari 理论中的对偶仿射联络与信息投影定理。因此“本文是离散版信息几何”在目前只能作为\textbf{假设性研究纲领（C-P2-04：假设）}，不能写成已证结论。
+\end{itemize}
+
+\subsection{6.3 与动态规划的差异与“提升”的精确含义}
+
+动态规划（Bellman, 1957；Bertsekas；Sutton \& Barto, 2018）提供 Bellman 方程与值迭代/策略迭代；最短路径算法（Dijkstra, 1959；Bellman, 1958）是其标量实例。本文对 DP 的“提升”包含三层，需严格区分：
+
+\begin{enumerate}
+  \item \textbf{状态空间几何化}：DP 的状态是抽象集合 $\mathcal S$；DTG 把状态写成轴图与局部纤维上的截面 $(a,x)$，并由耦合矩阵 $T_{ab},W_{ab}$ 生成边作用量 (3.1)，从而状态之间的转移具有离散联络、和乐与 Laplacian 结构（命题 4）。
+  \item \textbf{变分原理化}：DP 的最优性方程被识别为离散路径最小作用量原理（命题 1）；在凸性下与离散 EL 相连（命题 2），使“动态规划的价值函数”成为离散变分对象。
+  \item \textbf{多尺度与观测者结构}：DTG 增加 AX1（精度相关轴结晶）、AX2（场内态射类型）、RG（关系态射不变性），这些是标准 DP 没有的。
+\end{enumerate}
+
+因此“提升”不等于“算法改进”：我们没有声称 DTG 的 Bellman 求解比 Dijkstra/Bellman--Ford 更快；我们声称的是结构层级不同：DP 是 DTG 在标量纤维、固定图、无 RG/态射约束下的投影（命题 3 是严格退化情形）。新颖性声称 C-P2-05 的状态为“论证”（内部结构已形式化），外部文献是否已有相同综合仍需检索核实。
+
+\subsection{6.4 消解“开放问题 A”}
+
+\textbf{开放问题 A（原始表述）}：离散张量几何是否需要嵌入连续空间？（或：离散图上的 Bellman 方程凭什么算“几何”？）
+
+\textbf{本文的回答（分三步）}：
+
+\begin{enumerate}
+  \item \textbf{本体层面：不需要。} 命题 3.1 证明所有对象（图、纤维、耦合、运输、和乐、Laplacian、作用量、Bellman 算子）在有限离散载体上独立定义；连续性（实数完备性、光滑性、流形结构）不是定义的前提。连续化只是可选的分析工具（定义 3.12），用于证明收敛率（\S{}5.6）、与经典 PDE 对照（实验文档）等。
+  \item \textbf{几何层面：图上 Bellman 变分构成“几何”的理由。} 几何性不来自“嵌入连续空间”，而来自结构：轴图与纤维丛、耦合矩阵给出的运输/联络与和乐曲率、Dirichlet 能量与联络 Laplacian、路径作用量与离散测地线、以及粗粒化态射与不变性判据。Bellman 变分是这些结构上的\textbf{动力学/最优性原理}（命题 1--2）；缺少耦合与 RG 的标量最短路只是其零纤维特例（命题 3）。
+  \item \textbf{边界与诚实性}：我们尚未证明 DTG 与连续信息几何/微分几何之间的完整对应定理，也未完成外部文献的系统检索；这些是 \texttt{[缺口]} 与未核实项，而不是“开放问题 A”的未解部分。开放问题 A 本身（是否需要嵌入）由命题 3.1 给出否定回答；剩余开放问题是“离散与连续理论的定量对应与收敛率”（见 \S{}9）。
+\end{enumerate}
+
+\bigskip\hrule\bigskip
+
+\section{\S{}7 可证伪性、验证计划与原型读数}
+
+\subsection{7.1 主实验：离散变分 vs 连续近似}
+
+详细规格见 \texttt{experiments/p2-bellman-variational.md}。概括如下：
+
+\begin{itemize}
+  \item \textbf{假设 H1（离散闭式一致性）}：在有限 DAG/折扣情形，Bellman 不动点与穷举/动态规划求得的最小作用量逐状态一致（精确有限算术误差 0）；对应命题 1。
+  \item \textbf{假设 H2（离散 EL 对应）}：在离散凸二次 $L$ 上，Bellman 最优轨线与离散 EL 方程的解一致（允许格点离散化容差）；对应命题 2。
+  \item \textbf{假设 H3（标量退化/最短路）}：标量非负边权下，Bellman 值等于 Dijkstra/Bellman--Ford 距离；对应命题 3。
+  \item \textbf{假设 H4（连续近似收敛）}：把离散图序列按网格 $h\to0$ 细化并构造分析嵌入后，离散 Bellman 作用量与连续 Euler--Lagrange/HJB 参考解的误差随 $h$ 单调下降（达到预设阈值，如 $O(h)$ 或 $O(h^2)$ 的实测斜率在合理区间）；若误差不降或发散，则连续近似工具的有效性受质疑（但\textbf{不}推翻离散定义本身，只推翻该收敛性假设）。
+  \item \textbf{假设 H5（RG 合法性判别）}：合法粗粒化（满足 $\mathrm{Inv}_{\mathfrak R}$）下粗/细最优值按 (5.4) 一致；非法粗粒化（人为破坏某态射）应检测出 $\mathrm{Inv}_{\mathfrak R}=\bot$ 且 (5.4) 失效。
+  \item \textbf{假设 H6（有限精度误差界）}：有限精度实现与精确离散解的误差满足 (5.5) 的量级上界（在测试参数网格内不超界）。
+\end{itemize}
+
+\textbf{证伪条件}（任一成立即证伪对应假设）：H1 出现精确算术下的状态不一致；H2 在凸二次 $L$ 的随机测试中出现 Bellman 最优轨线不满足离散 EL（超出离散化容差）；H3 与 Dijkstra/Bellman--Ford 在非负/无负圈实例上不一致；H4 细化序列的误差不下降且超过预设上界（需区分实现 bug 与理论失败）；H5 合法粗化下 (5.4) 不一致或非法粗化未被 $\mathrm{Inv}_{\mathfrak R}$ 检出；H6 误差超界。
+
+\subsection{7.2 AX1--AX4 的本仓 18 项可机械检查清单（新拟）}
+
+我们拟定以下 18 项可机械检查断言，并在本仓原型 \texttt{experiments/p2\_variational/} 中实现运行；编号仅供复现脚本使用：
+
+{\small
+\begin{longtable}{p{\dimexpr 0.04\linewidth-2\tabcolsep\relax}p{\dimexpr 0.08\linewidth-2\tabcolsep\relax}p{\dimexpr 0.68\linewidth-2\tabcolsep\relax}p{\dimexpr 0.20\linewidth-2\tabcolsep\relax}}
+\toprule
+\# & 公理 & 检查内容 & 判定类型 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & AX1 & 给定 $\mathcal D$ 与 $\sim_{P_0}$，最低精度 $|\mathcal A_{P_0}|\le1$（非先验初始） & 有限枚举 \\
+2 & AX1 & $P\prec Q\Rightarrow \sim_Q\subseteq\sim_P$，商映射 $q_{Q\to P}$ 满射 & 集合检查 \\
+3 & AX1 & 细化截面对每个 $\mathbb T_P\in\mathcal S(P)$ 返回 $\in\mathcal S(Q)$ 且商回原结构 & 枚举/随机 \\
+4 & AX1 & 所有层 $|\mathcal A_P|,|X_a|,|E_P|$ 有限且 $p\le p_{\max}$ & 类型检查 \\
+5 & AX2 & $\mathcal O,\mathcal Do,M_x$ 在 $\mathcal X_P$ 上类型闭合、复合合法 & 类型/运行检查 \\
+6 & AX2 & 任意测量 $M_x$ 输出事件非空（$\mathrm{ev}\neq\varnothing$） & 属性测试 \\
+7 & AX2 & 对易子 (4.1) 在给定有限模型上可计算且取值在 $L_P$ & 运行检查 \\
+8 & AX2 & 态射复合结合律与耦合矩阵运算一致（无场外算子） & 属性测试 \\
+9 & AX3 & Bellman 算子 (3.10) 在有限集上最小值存在 & 类型/运行检查 \\
+10 & AX3 & 命题 1：DAG/折扣实例上 $J^\star$ 为 $B$ 不动点且与穷举最小作用量一致 & 精确对比 \\
+11 & AX3 & 无负圈实例上 Bellman--Ford 检测无负圈；注入负圈时检测到并拒绝 & 正/负例 \\
+12 & AX3 & 命题 2：离散凸二次实例上最优轨线满足离散 EL（容差内） & 数值/精确 \\
+13 & AX3 & 命题 5：合法粗化 $\mathrm{Inv}_{\mathfrak R}=\top$ 且 (5.4) 成立；破坏一态射后为 $\bot$ & 正/负例 \\
+14 & AX4 & 判定函数输出属于 $\mathbb B_3$，且 $\top/\bot$ 带可检查证书 & 运行检查 \\
+15 & AX4 & 预算 $\Pi$ 下所有运行停机；预算不足返回 UNKNOWN & 超时/截断测试 \\
+16 & AX4 & 场内不存在修改 $\mathcal L_0,\Pi$ 的接口（尝试写入被拒/仅成候选数据） & 接口/类型检查 \\
+17 & AX4 & 场内可提出 $\mathcal L_0$ 修改候选，执行需场外闸门（分层自指最小测试） & 接口测试 \\
+18 & AX4 & 汇总输出格式固定为 \texttt{PASS=18 FAIL=0 PENDING=0} 或显式失败项，附输入哈希/运行日志 & 日志审计 \\
+\end{longtable}
+}
+
+\textbf{当前状态（已运行）}：原型 \texttt{check-axioms --seed 20261215} 输出 \texttt{SUMMARY suite=axioms PASS=18 FAIL=0 PENDING=0}（\texttt{experiments/p2\_variational/results/axioms\_18.txt}、\texttt{SHA256SUMS.txt}）。该读数限本仓新拟清单、有限实例与固定预算；AX4 项 14--17 为最小结构化检查，非完整形式化验证；未覆盖一般有环折扣图、2D/环图、EL 直接检验、$\gamma$=1 分支。
+
+\subsection{7.3 可复现性要求}
+
+\begin{enumerate}
+  \item 冻结版本：提交哈希 + \texttt{Cargo.lock} + 输入图/参数 JSON 的 SHA-256；
+  \item 确定性随机种子（\texttt{--seed}）与固定迭代预算；
+  \item 输出机器可读 JSON 与人类可读摘要，失败项列出反例输入；
+  \item 所有实验读数只从实际运行日志复制，\textbf{不得预估后写成实测}；实测读数归档于 \texttt{experiments/p2\_variational/results/}（含 \texttt{SHA256SUMS.txt}），未覆盖项在 \S{}9 标明。
+\end{enumerate}
+
+\bigskip\hrule\bigskip
+
+\section{\S{}8 最强反驳与正面回应}
+
+\subsection{8.1 反驳 A：“图上 Bellman 方程就是最短路径/动态规划，何来‘张量几何’？”}
+
+这是最强的反驳，必须正面回答，而不是靠术语重命名回避。
+
+\textbf{回应 1（结构还原，而非改名）}：在标量纤维、边权与状态无关的退化情形，DTG 确实退化为加权图最短路（命题 3）------这是\textbf{必要的相容性检查}，不是缺陷。但 DTG 的对象在一般情况下包含：
+
+\begin{itemize}
+  \item 轴节点上的向量/张量纤维 $X_a$ 与耦合矩阵 $T_{ab},W_{ab}$；
+  \item 耦合产生的离散运输、圈和乐与曲率 $\kappa(\gamma)$、联络 Laplacian $\Delta_\nabla$（命题 4）；
+  \item 路径作用量在\textbf{状态-纤维图}上的 Bellman 变分（命题 1--2）；
+  \item 精度层级上的轴结晶（AX1）、关系态射（AX2）与重整化不变性（AX3；命题 5）。
+\end{itemize}
+
+标量最短路既没有耦合矩阵与曲率，也没有 RG 判据与态射交换图。把 DTG 说成“最短路”相当于把黎曼几何说成“欧氏空间中两点间直线距离”------只在零曲率、标量、平坦退化下成立。
+
+\textbf{回应 2（为什么仍可称为“几何”）}：本文不把“几何”定义为“必须嵌入连续流形”；“几何”指对象具有可组合的度量/联络/曲率/变分/粗粒化结构。若要求更强的判据（例如必须预测新的非平凡定理），我们承认目前尚未给出超越已知离散变分/DP 的新算法定理------这是 \texttt{[缺口]}，并在 \S{}8.3 给出可能的非平凡预测方向，而不是掩盖。
+
+\textbf{回应 3（与 DP 的边界）}：命题 3 已把 DP 作为 DTG 的状态图实例纳入。因此反驳中“就是 DP”的正确部分是“Bellman 求解器仍是 DP 类算法”；不正确部分是“因此不存在张量几何结构”。我们的声称（C-P2-05）严格限定为\textbf{结构提升/变分原理识别}，不声称计算复杂度提升。
+
+\subsection{8.2 反驳 B：“有限格点上没有真正的微积分/光滑性，离散 Euler--Lagrange 与 Bellman 的对应可能只是形式类比”}
+
+\textbf{回应}：我们同意光滑性不能默认。命题 2 的假设显式列出离散凸性与可微性（或在有限格点上用差分/子梯度版本），并标注了非凸/跳变反例与 \texttt{[缺口]}。命题 3.1 只主张定义的可构造性，不主张所有连续分析定理自动成立。有限精度误差由命题 6 的压缩界控制（在预算与无溢出条件下）。因此本文没有把“形式类比”写成“已证定理”；所有依赖凸性/光滑性的部分都带条件。
+
+\subsection{8.3 反驳 C：“四公理/四原语是否只是把已有概念重新打包？”}
+
+\textbf{回应}：这是合理的质疑。我们的处理是：(i) 对 AX1--AX4 给出本仓新拟 18 项可机械检查清单，并在原型上运行得到 18/0/0（有限实例，seed=20261215，见 \S{}7.2），同时不把它写成一般定理；(ii) 给出四原语的可执行类型与约束，使“打包”至少成为可证伪对象；(iii) 在 \S{}6 明确哪些部分是精确定义/命题、哪些是假设/待核实（C-P2-01/02/05 论证、C-P2-03 已证（原型有限实例 18/0/0）、C-P2-04 假设）。若要回应“是否带来新预测”，候选的非平凡预测包括：
+
+\begin{enumerate}
+  \item \textbf{精度-误差预测}：命题 6 的 $\varepsilon_P/(1-\gamma_B)$ 量级在 $P$ 提升时应可观测地下降；若出现平台，则需检查耦合矩阵离散化或溢出；
+  \item \textbf{RG 合法性预测}：满足 $\mathrm{Inv}_{\mathfrak R}$ 的粗化保持最优值；不满足时必然出现可构造反例（命题 5 的逆否）；
+  \item \textbf{曲率-最优路径预测}：非平坦耦合（$\kappa_{\max}>0$）下，标量化的最短路与状态纤维上的 Bellman 最优路径在作用量上可分离度量地偏离；偏离量应与圈和乐相关（此定量关系尚为 \texttt{[缺口]}，实验文档将其列为探索性检查，不作已证预测）。
+\end{enumerate}
+
+\bigskip\hrule\bigskip
+
+\section{\S{}9 局限与开放问题}
+
+\begin{enumerate}
+  \item \textbf{AX1--AX4 验证的范围限}：本仓新拟 18 项清单在有限实例上 18/0/0（C-P2-03），但未覆盖一般有环折扣图、2D/环图、EL 直接检验、$\gamma$=1 分支；AX4 项 14--17 为最小结构化检查，非完整形式化验证。
+  \item \textbf{文献新颖性未系统核实}：与 DDG/信息几何/离散变分/DP 的对照基于有限数量的经典文献；其余相关文献（尤其是离散信息几何、范畴化重整化、图上 HJB）需系统检索（见 \texttt{refs.md}），C-P2-01/02/05 的外部新颖性不能声称已证。
+  \item \textbf{离散曲率与经典图曲率的关系}：和乐曲率 $\kappa$ 与 Forman/Ollivier/Lin--Lu--Yau 曲率的关系未建立（\texttt{[缺口]}）。
+  \item \textbf{命题 2 的一般性}：非凸、跳变、有限格点不可微情形的精确离散 EL--Bellman 对应需子梯度/差分理论（\texttt{[缺口]}）。
+  \item \textbf{命题 5 的聚合条件}：式 (5.3) 是强假设；一般概率核/随机转移动力学的 RG 交换图与聚合需进一步工作（\texttt{[缺口]}）。
+  \item \textbf{AX2 的完整代数}：本文只固定类型与对易谓词；探针轴切片、观察者效应强度、$do()$ 内生化留给 P3（本文不重复声称）。
+  \item \textbf{离散信息几何}：尚未建立离散 Fisher 度量、对偶联络与信息投影；C-P2-04 仅为假设。
+  \item \textbf{计算与算法}：未证明 DTG 求解比标准 DP/最短路更优；本文只声称结构层级与可证伪约束。
+  \item \textbf{开放问题 A 的剩余部分}：定义层面已消解（不需要连续嵌入）；但离散-连续对应定理（在何种精度细化/网格下离散作用量收敛到连续 Euler--Lagrange/HJB 解、收敛阶与稳定性）仍未证明，仅作为实验假设 H4 与 \texttt{[缺口]}。
+  \item \textbf{与张量网络/图神经网络的精确关系}：未展开；当前只划边界，不声称包含关系。
+\end{enumerate}
+
+\bigskip\hrule\bigskip
+
+\section{\S{}10 结论}
+
+本文给出离散张量几何的第一版完整骨架：以离散轴图（轴=节点、耦合=边）与有限局部纤维为基础，定义耦合矩阵、张量场、离散运输/联络、和乐曲率、联络 Laplacian 与路径作用量；正式命名四个原语为\textbf{轴结晶 AX、耦合传输 CP、Bellman 变分 BV、关系重整化 RG}（对应 COMMON 占位 $\mathsf U_1$--$\mathsf U_4$），并将 AX1--AX4 形式化为带类型与有限约束的公理。我们证明（或给出证明思路与明确缺口）：Bellman 最优性方程是离散路径最小作用量原理（命题 1），在离散凸性下与离散 Euler--Lagrange 方程对应（命题 2），标量情形退化为 Dijkstra/Bellman--Ford 最短路（命题 3），耦合能量的变分给出联络 Laplacian（命题 4），合法重整化保持价值结构（命题 5），有限精度误差受压缩界控制（命题 6）。我们区分了 DTG 与离散微分几何、Amari 信息几何、动态规划，并给出“开放问题 A”（连续化并非本体必需）的否定回答。最后，我们给出本仓新拟的 18 项 AX 可机械检查清单并在原型上运行（有限实例 18/0/0，seed=20261215；范围与未覆盖项见 \S{}7.2、\S{}9），以及离散-连续对比实验读数。
+
+下一步工作优先级：(i) 扩展原型覆盖一般有环折扣图、2D/环图、EL 直接检验与 $\gamma$=1 分支；(ii) 系统检索离散信息几何与图上 HJB 文献，核实 C-P2-01/02/04/05 的外部新颖性；(iii) 建立和乐曲率与已知图曲率的关系及离散 HJB--EL 的一般（非光滑）对应。
+
+\bigskip\hrule\bigskip
+
+\section{附录 A：记号与占位对应}
+
+{\small
+\begin{longtable}{p{\dimexpr 0.16\linewidth-2\tabcolsep\relax}p{\dimexpr 0.20\linewidth-2\tabcolsep\relax}p{\dimexpr 0.64\linewidth-2\tabcolsep\relax}}
+\toprule
+记号 & 含义 & 本稿约定 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\mathbb T$ & 张量场 & 定义 3.5 的六元组 $\mathbb T_P$ \\
+$\mathcal A$ & 轴集合 & $\mathcal A_P=\mathcal D/{\sim_P}$；节点=轴 \\
+$P$ & 精度 & 离散层级 $\Pi=\{P_0\prec\cdots\prec P_{p_{\max}}\}$，$L_P$ 有限格点 \\
+$\mathcal S(P)$ & 精度 $P$ 下可发现结构集合 & 满足 AX1--AX4 的 $\mathbb T_P$ 集合（定义 3.13） \\
+$\mathsf U_1$ & 占位原语 1 & $\mathsf{AX}$ 轴结晶 \\
+$\mathsf U_2$ & 占位原语 2 & $\mathsf{CP}$ 耦合传输 \\
+$\mathsf U_3$ & 占位原语 3 & $\mathsf{BV}$ Bellman 变分 \\
+$\mathsf U_4$ & 占位原语 4 & $\mathsf{RG}$ 关系重整化 \\
+$\mathcal O,\mathcal Do,M_x$ & 观测/行动/测量态射 & AX2 类型接口（细节见 P3） \\
+$\mathfrak R$ & 粗粒化/重整化映射 & 定义 3.11、3.16；合法性判据 (3.14) \\
+$\mathcal L_0,\Pi$ & 场外有限证伪规则、硬预算停机律 & AX4；场内不可篡改 \\
+\end{longtable}
+}
+
+\section{附录 B：声称---证据对照表（对应 \texttt{claims.md} 与 \texttt{COMMON/claims-ledger.md}）}
+
+{\small
+\begin{longtable}{p{\dimexpr 0.10\linewidth-2\tabcolsep\relax}p{\dimexpr 0.22\linewidth-2\tabcolsep\relax}p{\dimexpr 0.14\linewidth-2\tabcolsep\relax}p{\dimexpr 0.54\linewidth-2\tabcolsep\relax}}
+\toprule
+编号 & 声称摘要 & 状态 & 本稿证据位置 / 缺口 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+C-P2-01 & 离散图上 Bellman 方程 = 离散最小作用量原理 & \textbf{论证} & 命题 1--2（\S{}5.1--5.2）；命题 2 依赖离散凸性/光滑性，非光滑情形 \texttt{[缺口]}；外部文献新颖性未系统核实 \\
+C-P2-02 & 离散张量几何不需要嵌入连续空间 & \textbf{论证} & 命题 3.1（\S{}3.3）、定义 3.1--3.12；离散-连续收敛定理 \texttt{[缺口]}；外部文献新颖性未系统核实 \\
+C-P2-03 & 四原语 AX1--AX4 可机械检查（本仓新拟 18 项清单） & \textbf{已证（原型有限实例 18/0/0，seed=20261215）} & 原型 \texttt{experiments/p2\_variational/} 运行 \texttt{check-axioms --seed 20261215} 输出 \texttt{PASS=18 FAIL=0 PENDING=0}（\texttt{results/axioms\_18.txt}；\S{}1.3、\S{}7.2）；范围限有限实例，AX4 项 14--17 为最小结构化检查；未覆盖一般有环折扣图、2D/环图、EL 直接检验、$\gamma$=1 分支 \\
+C-P2-04 & 本文是离散版信息几何 & \textbf{假设} & \S{}6.2 载体对应；离散 Fisher/对偶联络未建立 \texttt{[缺口]}；文献检索未系统核实 \\
+C-P2-05 & 动态规划提升为张量几何变分原理 & \textbf{论证} & \S{}6.3、命题 1--5；仅结构提升，不声称算法改进；外部文献新颖性未系统核实 \\
+\end{longtable}
+}
+
+\begin{quote}
+状态说明遵循 \texttt{COMMON/claims-ledger.md} 图例；本文未把任何待核实项写成已证，也未把假设写成定理。
+\end{quote}
+
+\bigskip\hrule\bigskip
+
+\section{Rev.2 对齐注记}
+
+\begin{quote}
+本节只追加对齐说明，并做一处最小正文替换（\S{}1.1 的"三层离散性"与摘要首句）。依据 \texttt{COMMON/corrigenda.md}（修正 1/2/3/4/6/7）与 \texttt{COMMON/axioms.md} v0.2、\texttt{SERIES.md}。
+\end{quote}
+
+\begin{itemize}
+  \item \textbf{最小替换说明（修正 1）}：摘要首句"当本体层面只有有限离散结构时"改为"当观测与计算层面只有有限可区分记录（弱前提 FW，Rev.2）时"；\S{}1.1 原来的"本体论层面的三层离散性"（物理离散/计算离散/符号离散）替换为弱前提 FW 的三条：观测/计算离散性、符号/传感器层离散性（$\hbar_S$）、物理世界可连续也可离散（不预设）。其余正文未改动；P2 不再以物理普朗克离散为前提。
+  \item \textbf{定位声明（修正 3）}：Rev.2 之后本文是 \textbf{A3 的度规层}（离散轴图 + 路径闭包 $\to$ 三角不等式，Q1/Q2），\textbf{不是完整的高阶层}。P6 的 Q3（XOR/XNOR 反例）证明两两耦合矩阵/普通图最短路径一般不足以表示高阶符号约束；因此本文的耦合矩阵 $T_{ab}, W_{ab}$、联络与 Bellman 变分应读作度规层（及关系层）结构，高阶层由 P6 的知识状态空间 $S\subseteq J$ 与联合前置条件 $r=(A_r,B_r,c_r)$ 补上（P3 定义 14、P6 \S{}5--\S{}6）。本文命题 1--5 在度规层内仍成立，不因降级而失效。
+  \item \textbf{修正 2（开放问题 A 重定义）}：本文 \S{}6.4 回答的是\textbf{旧表述}（"是否需要嵌入连续空间"），答案为否（命题 3.1），并给出"离散-连续定量对应/收敛率"剩余缺口（\S{}9）。Rev.2 的开放问题 A 已重定义为 P6 的 \textbf{Q6}（$\pi:\mathcal S\to\mathcal Z$，$V_G(S)=\widehat V_G(\pi(S))$，$|\mathcal Z|\ll|\mathcal S|$）；本文不声称解决 Q6，\S{}6.4 保留为历史表述/旧问题解答。
+  \item \textbf{修正 4（代价内生）}：在 P6 中传播代价 $W=\mathcal F(T)$ 且与耦合强度 $C$ 分开（$W=f(C,T)$）。本文的 $W_{ab}$（路径作用量权重）与 P6 的 $W_{ij}$ 语义对齐为"传播代价"：它由关系结构 $T$ 决定，不能直接取互信息（互信息作边权会反向：强关联$\to$大权$\to$远；XOR 边 $I=0$ 而真实传播 1 bit）。P2 定义中未把 $W_{ab}$ 规定为互信息，与本修正不冲突；若后续标定 $\mathcal F$，应落在度规层的边权上并声明 $T$ 的来源 \texttt{[缺口]}。
+  \item \textbf{修正 6（price 夹逼）}：本文不含"路径累积代价强于切割下界"的声称；Rev.2 的 price 夹逼 $L\le\operatorname{price}\le U$ 与 $L=U$ 最优性证书由 P6 \S{}7（命题 7.1--7.3、定理 7.4、推论 7.5）给出，$L$ 可含 $L_{\mathrm{cut}}$（图割）与 $L_{\mathrm{cover}}$（覆盖下界），$\mathcal L_0$ 负责验证候选/路径合法；度规层命题 1（Bellman=最小作用量）是夹逼框架在零纤维/最短路特例下的基础。
+  \item \textbf{修正 7（编号）}：本文命题 1--6 与 P6 的 Q1--Q6 不冲突；引用 P6 时用 Q\#，引用系列论文用 P\#。
+  \item \textbf{18/0/0（C-P2-03）}：按本仓原型读数更新为 \textbf{已证（原型有限实例 18/0/0）}（seed=20261215；本仓新拟 18 项清单 \S{}7.2；范围限有限实例，AX4 项 14--17 为最小结构化检查，未覆盖一般有环折扣图、2D/环图、EL 直接检验、$\gamma$=1 分支）。
+  \item \textbf{记号登记}：$W_{ab}$（本文路径作用量权重）与 P6 $W_{ij}$（传播代价）同层对齐；$T_{ab}$（本文耦合矩阵）与 P6 $T$（关系结构）同字母不同物，引用时带上下文。
+\end{itemize}
+
+\bigskip\hrule\bigskip
+
+\section{Rev.3 实验补记（2026-12-15）}
+
+原型 \texttt{experiments/p2\_variational/}（零依赖 Rust）已实现并运行 H1--H6 与本仓新拟 18 项 AX 清单：有限实例上 H1/H2/H3/H4/H5/H6 均通过（H1 0/240 不一致；H2 最大 EL 残差 4.9e-15；H3 非负 120/120、负权无负圈 120/120、负圈 25/25；H4 阶 2.000、末误差 4.07e-5；H5 合法 40/40、非法 45/45；H6 p=4..10 误差单调不增且在界内），新清单 \texttt{PASS=18 FAIL=0 PENDING=0}（seed=20261215）。C-P2-03 据此记为“已证（原型有限实例 18/0/0）”；范围限有限实例，AX4 项 14--17 为最小结构化检查，未覆盖一般有环折扣图、2D/环图、EL 直接检验、$\gamma$=1 分支，不外推为一般定理。读数见 \texttt{experiments/p2\_variational/results/p2\_results.txt}、\texttt{experiment\_h1\_h6.json}、\texttt{axioms\_18.json}、\texttt{SHA256SUMS.txt}。
+
+
+\section{Rev.15 整改注记（2026-12-17）}
+\begin{itemize}
+\item 式 (3.8) 非标量 Laplacian 更正为 $(\Delta_\nabla x)_a=\sum_{e=(a,b)}-T_{ab}^{\top}W_{ab}(x_b-T_{ab}x_a)$、$(\Delta_\nabla x)_b=\sum_{e=(a,b)}W_{ab}(x_b-T_{ab}x_a)$（命题 4(1) 按能量导数重证，加 $d=2,T\ne I$ 验算）。
+\item 命题 2 证明补可微假设（改用路径目标直接一阶条件）；H2 只解离散 EL 线性系统、未检验 Bellman 轨线，不再作为命题 2 证据。
+\item C-P2-03 由“已证”降为\textbf{自检读数（自拟清单，非公理检验）}；C-P2-01/02/05 收紧。详见 claims.md Rev.15。
+\end{itemize}
+\end{document}

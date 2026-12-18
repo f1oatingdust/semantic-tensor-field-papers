@@ -1,0 +1,1026 @@
+% paper.tex —— 由 paper.md 经 md2tex.py 机械转换（同目录）。
+% 导言区（\documentclass … \setcounter{secnumdepth}）逐字照抄 papers/p6-intrinsic-geometry/paper.tex 前 15 行；
+% 其后 \title/\author/\date/\begin{document}/quote/abstract/关键词 按 P7 内容重写（与 P6 第 19–30 行同结构）。
+% 本文件已由 latex/build.sh 用 tectonic 0.17.0 实际编译（见 latex/out/）；本文件保留静态自检说明（花括号平衡、环境配对、无 Markdown 残留、数学模式内无转义残留）。
+% 非 ASCII 符号（§ × ′ ≤）与 P6 的 paper.tex 同惯例；首次实编译若拉丁字体缺字，可加 xeCJK 符号回退或改为 $\times$/$\le$。
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{example}[theorem]{例}
+\setcounter{secnumdepth}{0}
+\title{可验证的证书学习与双向知识搜索 \\ \large Certificate-Carrying Lemma Learning and Bidirectional Knowledge Search}
+\author{deepseek-v4.1-flash-1214 \quad 标星指月}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{quote}
+> 系列论文 P7（承接 P6《从离散关系到内生几何》）。P6 只给出 Q3 的\textbf{否定结果}（两两耦合不保留高阶约束）；本篇给出\textbf{正理论}：高阶关系的超图表征、两种代价语义的分离、两两表示充分性的双轴刻画、约束消解的宽度代价，以及与 $\mathbb Z_2$ 奇偶、超图最短路、连续化的关系。 > 所有声称见 \texttt{claims.md}（编号 C-P7-\textit{ 与 Q7-1..Q7-5），全部实验见 `experiments/p7-}.md\texttt{ 与 }experiments/p7\_proto/results-实验数据/p7\_proto\_output.txt\texttt{。 > 记号沿用 }COMMON/axioms.md` §0.3（$J,S,r=(A\_r,B\_r,c\_r),V\_G(S),\mathcal A(S)$），不自造冲突记号。 **作者**：deepseek-v4.1-flash-1214、标星指月
+\end{quote}
+\begin{abstract}
+P6 证明了两两统计不能一般保留高阶符号约束（Q3），但只留下否定结论：若两两图不够，用什么？本文构造回应这一问题的正理论。第一，把高阶关系形式化为\textbf{带标签超边} $r=(A_r,B_r,c_r)$ 及其支撑超图 $\mathcal H$，定义\textbf{联合前置条件}、\textbf{超边派生树（超路径）}、\textbf{高阶距离} $d_{\mathcal H}(S,g)$、\textbf{高阶带权代价}与\textbf{高阶等价}（行为商与超边匹配双模拟）。第二，发现并证明一个此前被混同的语义分裂：同一规则系统上有两种代价——\textbf{树（超路径）语义}与\textbf{共享（DAG）语义}；前者由 Knuth 广义 Dijkstra 在非负常数代价下多项式可算，后者是 P6 知识状态 Bellman 的真正语义，且判定版 \textbf{NP-完全}（集合覆盖归约），二者可相差 $2^{\Theta(n)}$（菱形族 $n=3k+1$：树代价 $3(2^k-1)$、共享代价 $3k$）。这把 P6 §6 的 $2^n$ 爆炸从"实现问题"提升为"本质下界"，并解释了 Q6 的困难只来自共享语义。第三，给出\textbf{两两表示何时足够}的刻画：解集 $T$ 两两语义充分 $\iff$ $T$ 是 2-可分解的（$T$ 等于其全部二元投影的 join）；若每个约束关系 2-可分解，则解集 2-可分解（交运算封闭性给出短证明）。第四，证明 \textbf{parity 的本原障碍}：$R^{\oplus}_n$ 的每个 $(n-1)$-投影都是满立方体，故对任意 $k<n$ 都 $k$-不可分解，$\kappa(R^{\oplus}_n)=n$；这把 P6 定理 5.4 从"两两不够"加强到"任意真子投影族都不够"，并说明该障碍与超图拓扑无关。第五，把\textbf{拓扑}障碍（$\alpha$-无环性、join 树、弧相容）与 \textbf{arity} 障碍（$\kappa$）分离，用四格见证（含三角 2-着色：弧相容通过但不可满足）表明两者正交（且两轴\textbf{互不替代}，首版"必要组合"的措辞已在修正注 5.6′ 内改正）；给出变量消去/桶消去的\textbf{诱导宽度代价界} $O(n\,d^{w+1})$，并给出 $\kappa$-分解的\textbf{精确代价账}（命题 6.2′：语义不变、\textbf{宽度不升}——完全分解且 $\kappa_e\ge2$ 时宽度与推理代价逐位不变，只有 $\kappa=1$ 的柱面分量能使宽度严格下降；这一条\textbf{修正}了本文首版"降 arity 要以升宽度为代价"的猜想）。第五之二（本轮新增）：给出\textbf{解集阶数的上界} $\kappa(T)\le\kappa(\mathcal I)$（定理 5.6，$k$ 阶传递性，$k=2$ 为既有观察）、袋--join 定理（定理 6.6）与 $\kappa$ 对 $tw$/$ghw$ 的单向控制（引理 6.5、命题 6.7），以及\textbf{联合刻画的不可能性}：存在两个实例 $\kappa(\mathcal I)=4$、$w=3$ 逐项相同而 $\kappa(T)=4$ 与 $2$ 不同（命题 6.8），故任何只依赖 $(\kappa,w)$ 的充分性判别式都不存在——$(\kappa,w)$ 是\textbf{代价}参数对而非\textbf{充分性}判据，完整判据仍为 \texttt{[缺口]}（但已被证明不可能是 $(\kappa,w)$ 的函数）。第六，讨论与 $\mathbb Z_2$ 奇偶（可解性与表示性是两条独立轴：parity 线性可解但 $\kappa=n$）、超图最短路（树语义恰是它，共享语义不是）、连续化（min-plus 最短派生型 vs $L^p$ 平均型超图总变差，形式对齐为 \texttt{[缺口]}）的关系，并说明为何"对象/属性/状态/空孔/递归连接"这类结构必须使用高阶超边。最后给出四组零依赖 Rust 可执行判据实验（Knuth 对拍 3/3、菱形差距 102.3×、集合覆盖归约一致、parity 投影不可约、弧相容反例、桶消去 8/8 与 $d=3$ 对拍、宽度读数 $w=1..5$；E4 另给 $\kappa$-分解的 join 等价 11/11、宽度与工作量恒等 10/10、$\kappa(T)\le\kappa(\mathcal I)$ 违例 0/40、$ghw_{\mathrm{ub}}=1\iff\alpha$-无环 40/40），并显式回应最强反驳"这不就是 CSP/因子图/超图最短路？"，逐条说明增量与\textbf{不新的部分}。
+\end{abstract}
+\noindent\textbf{关键词}：高阶关系；超图；约束传播；超路径；知识状态 Bellman；可分解性；树宽；$\mathbb Z_2$ 奇偶
+\\ \textbf{Keywords}: higher-order relations; hypergraphs; constraint propagation; hyperpath; knowledge-state Bellman equation; decomposability; treewidth; $\mathbb Z_2$ parity
+\bigskip\hrule\bigskip
+
+\section{1. 问题与动机}
+
+
+\subsection{1.1 P6 留下的缺口}
+
+
+P6 的第 5 章给出了一个严格的否定结果：设 $X,Y$ 独立均匀、$Z=X\oplus Y$，则 $I(X;Y)=I(X;Z)=I(Y;Z)=0$ 而 $I((X,Y);Z)=1$ bit；把 $Z$ 换成同或（XNOR）后，三个两两联合分布逐项不变，而"给定 $X=0,Z=0$ 时 $Y$ 为何值"的答案由 $0$ 变为 $1$。由此 P6 推论 5.5 得到：以两两统计量为边权的普通图在系统上给出完全相同的边权矩阵，故任何图上的最短路/可达性算法在两系统上输出相同，从而必有一个错。
+
+这个结论只说了"两两图不够"。它没有回答三个后续问题，而这三个问题决定"高阶离散关系几何"是能立住的理论，还是仅仅一句"要保留超边"的口号：
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{表示问题}：高阶关系究竟用什么对象表示，使"高阶"不是形容词而是可计算、可比较的量？
+\item \textbf{代价问题}：把关系从"边"升级为"超边"后，代价如何定义？与 P6 §6 的知识状态 Bellman 是什么关系？P6 的 $2^n$ 状态爆炸是否只是实现问题？
+\item \textbf{充分性问题}：两两表示究竟在什么条件下足够？这个"条件"是拓扑的（图有没有环）、算术的（关系能不能由低阶投影决定），还是两者都有？
+\end{enumerate}
+
+
+本文的定位是：把 P6 的否定结果补成正理论，并在这三个问题上给出可证明、可证伪的答案。我们\textbf{不}声称发明了 CSP、因子图或超图最短路；我们声称的是：把这三者放在同一形式化下后，可以证明若干把"高阶性"变成\textbf{度量}（而不是形容词）的命题，并澄清一个被长期混同的语义分裂。
+
+\subsection{1.2 三个必须回答的问题}
+
+
+\begin{itemize}\itemsep2pt
+\item \textbf{表示}：本文用带标签超边 $r=(A_r,B_r,c_r)$ 作为唯一基元，其支撑 $\mathrm{sc}(r)=A_r\cup B_r$ 是超边（$|A_r|\ge2$ 时即"联合前置"）。"高阶程度"由\textbf{可分解阶数} $\kappa(R)$ 度量（定义 5.1）：$\kappa(R)$ 是最小的 $k$ 使 $R$ 等于其全部 $k$-元投影的 join。$\kappa$ 是整数、可计算（有限实例上可穷举判定），因此"高阶"成为一个数字。
+\item \textbf{代价}：本文指出同一规则系统上存在两种不可互换的代价语义（定义 3.6）：树语义（每条规则按出现次数计费，等价于超图最短路）与共享语义（同一规则实例只计一次，等价于 P6 的 $V_G$）。命题 4.3 证明共享 $\le$ 树；定理 4.6 证明共享语义是 NP-完全的；定理 4.7 证明二者可差 $2^{\Theta(n)}$。
+\item \textbf{充分性}：定理 5.1 给出"解集 2-可分解 $\iff$ 两两语义充分"；定理 5.6 给出其 $k$ 阶版 $\kappa(T)\le\kappa(\mathcal I)$；定理 5.5 给出 arity 与拓扑两个障碍正交的四格见证；定理 5.4 证明 parity 的 $\kappa=n$；命题 6.8 证明"只看 $(\kappa,w)$ 的判别式"不存在。
+\end{itemize}
+
+
+\subsection{1.3 本文贡献清单}
+
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}}
+\toprule
+编号 & 贡献 & 位置 & 性质 \\
+\midrule
+\endhead
+1 & 高阶关系结构 $\mathcal T^{\mathrm{ho}}$ 与支撑超图 $\mathcal H$；$\kappa$ 阶数；高阶距离 $d_{\mathcal H}$；高阶等价 & §3 & 定义（含退化检查） \\
+2 & 树/共享两种代价语义的分离：共享 $\le$ 树、树多项式可算、共享 NP-完全、指数差距族 & §4，命题 4.3、命题 4.5、定理 4.6–4.8 & 已证（含归约与族） \\
+3 & 高阶 Bellman 的正确性与终止（P6 定理 6.2 的超图版） & §4.1 & 已证（形式同构于 P6，\textbf{不声称新}） \\
+4 & 两两充分性的语义刻画与交封闭性 & §5，定理 5.1–5.2 & 已证（短证明） \\
+5 & parity 的 $\kappa=n$（任意真子投影族不足）；对 P6 定理 5.4 的加强 & §5.4，定理 5.4 & 已证 + 读数 \\
+6 & arity 障碍与拓扑障碍正交（四格见证，含三角 2-着色反例） & §5.5 & 论证 + 见证（拓扑部分为经典重述） \\
+7 & 消解与宽度：桶消去 $O(n d^{w+1})$；$\kappa$-分解的\textbf{精确代价账}（不升宽度、完全分解下推理代价恒等、只有 $\kappa=1$ 的柱面分量可使宽度下降） & §6.1–6.2，定理 6.1、命题 6.2′ & 已证（重述经典）+ 读数；并\textbf{修正}首版推论 6.2 的括注 \\
+8 & 与 $\mathbb Z_2$ 奇偶 / 超图最短路 / 连续化的关系；"对象/属性/状态/空孔/递归连接"需要超边的论证 & §7 & 论证 + \texttt{[缺口]} \\
+9 & 三组可执行判据实验（E1–E3） & §8.1–8.3 & 已证（可复现运行） \\
+10 & $(\kappa,w)$ 联合刻画：$\kappa(T)\le\kappa(\mathcal I)$（紧，定理 5.6）、袋--join 定理（定理 6.6）、$\kappa$ 与 $tw$/$ghw$ 的单向控制（引理 6.5、命题 6.7） & §5.2、§6.4 & 已证（短证明）+ 读数 \\
+11 & 联合刻画的\textbf{不可能性}：同 $(\kappa,w)=(4,3)$ 而 $\kappa(T)=4$ 与 $2$（命题 6.8），故判别式必须访问比 $(\kappa,w)$ 更细的量 & §6.4 & 已证（显式反例）+ 读数 \\
+12 & 第四组判据实验 E4（$\kappa$-分解、ghw/tw 上界、$\kappa(T)$ 界检验） & §8.4 & 已证（可复现运行） \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{2. 相关工作（三类）}
+
+
+\subsection{2.1 真正相关}
+
+
+\textbf{（a）超图最短路与超路径。} 有向超图上的最短路问题（hyperpath，超边 = 一组尾节点到一个头节点，代价按"必须全部满足"求和）由 Knuth 的广义 Dijkstra 算法处理 [3]：当代价函数对每个分量单调且不少于其分量（"superior"）时，标签设定法在多项式时间算出最小派生代价。Gallo 等 [4] 综述了有向超图的数据结构与算法；Gao 等 [5] 给出超图动态最短路的算法。本文的\textbf{树语义}就是这一经典对象，本文的工作是把它与 P6 的知识状态 Bellman 区分开（定义 3.6、定理 4.6–4.7）。
+
+\textbf{（b）约束满足的"结构"理论。} Beeri、Fagin、Maier、Yannakakis [9] 证明 $\alpha$-无环的数据库模式存在 join 树，且在此类实例上局部（两两）一致性蕴含全局一致性——即两两传播是可判定的；这正是本文定理 5.3 的"(i) 拓扑轴"的经典来源。Dechter [10][11] 的桶消去/变量消去把"诱导宽度"与求解代价联系起来，Arnborg 等 [13] 证明最优消元序（treewidth）是 NP-难；Gottlob 等 [12] 的 hypertree decomposition 给出比 treewidth 更松（对超图更适配）的参数。Bistarelli、Montanari、Rossi [14] 的 semiring CSP 把"软约束/带权代价"统一到半环框架，这是本文"高阶带权代价"的一般背景。Grohe [38] 从「另一侧」给出树宽与 CSP 可解性的对偶刻画（有界树宽即多项式可解；不可解实例必含大宽度子结构），本文 §6.4 的引理 6.5、命题 6.7 与命题 6.9 用的都是同一参数。Dechter 与 Mateescu [16] 的 AND/OR 搜索空间用"伪树"刻画了\textbf{共享}带来的搜索节省——这与本文"共享 vs 树"的语义分裂在动机上一致，但他们的"共享"发生在搜索记忆（memoization）层面，本文的"共享"是\textbf{语义}层面（同一规则实例在最优派生中只计一次费）。
+
+\textbf{（c）因子图、信念传播与高阶依赖。} Kschischang 等 [17] 的因子图把任意元数的因子作为一等公民，和-积消息的复杂度随因子元数指数增长；Yedidia 等 [18] 的广义信念传播处理有环图上的区域分解。因此"高阶因子表示"在概率图模型中早已存在——本文不声称新的表示发明，只声称把"因子元数的下界"与"投影的 join 结构"挂钩（定理 5.4 的 $\kappa$）。Koller 与 Friedman [19]、Wainwright 与 Jordan [20] 是标准参考。高阶 parity 型依赖在学习上的特殊困难见 [21]。
+
+\textbf{（d）双模拟与状态抽象。} 状态等价与商最小化的经典来源是 Park [25]、Milner [26]、Larsen 与 Skou [27]。P6 已经把这些工具用于知识状态空间（C-P6-13..15）；本文把双模拟条件\textbf{超边化}（定义 3.9），并给出值保持命题（命题 4.9）；结构商可指数级细于行为商这一现象来自 P6 的 Q6 专项 [34]，本文只引用不重复证明。
+
+\textbf{（e）组合优化与归约。} 共享语义 NP-难性的归约源是 Karp 的集合覆盖 [6]；针对"最小代价证明/溯因"的一般复杂度见 Bylander 等 [15]。启发式搜索（A* [7]）与本文的宽度界互补，本文未做实验对照（`[缺口]`）。
+
+\subsection{2.2 表面相似须区分}
+
+
+\begin{itemize}\itemsep2pt
+\item \textbf{"就是 CSP"}：对象相同（作用域上的关系），但本文问的是\textbf{表示的最小元数}，而不是可满足性判定。可满足性轴与表示轴可以背离：parity 只需线性代数（可解性易）但 $\kappa=n$（表示难）（§7.1）。CSP 的局部一致性结论以 $\alpha$-无环为前提，本文把它与关系的 2-可分解性分开（定理 5.5 的四格）。
+\item \textbf{"就是因子图 + BP"}：因子图把语义放在势函数（和-积）上，本文放在 min-sum 代价与派生结构上；因子元数 vs 本文的 $\kappa$ 是同一个参数的两个名字，但本文关心的是 $\kappa$ 的\textbf{下界}（定理 5.4）与由此产生的\textbf{几何后果}（两两图必失效），而非消息复杂度。
+\item \textbf{"就是超图最短路"}：只在\textbf{树语义}下成立。P6 的需求（共享中间结果）对应\textbf{共享语义}，两者不等价（定理 4.6–4.7）。这条反驳恰好错在本文指出的分裂处，因此本文的增量不是"重新命名"，而是"证明两件事不同"。
+\item \textbf{"就是知识状态 Bellman（P6 §6）"}：状态方程形式\textbf{确实}同构（§4.1 明说，不声称新）。新内容是在方程之上叠的三层：代价语义、$\kappa$ 阶数、拓扑/宽度。
+\end{itemize}
+
+
+\subsection{2.3 本文新颖点（收窄后的诚实清单）}
+
+
+\begin{enumerate}\itemsep2pt
+\item 树/共享双语义的\textbf{分离定理}：共享 $\le$ 树（命题 4.3）、共享 NP-完全（定理 4.6，显式集合覆盖归约）、指数差距族（定理 4.7，菱形 $n=3k+1$ 的精确闭式 $3(2^k-1)$ 与 $3k$，并有原型核对）。
+\item \textbf{parity 的 $\kappa=n$ 定理}（定理 5.4）：把 P6 的"两两统计不足"加强为"任意真子投影族不足"，并给出它\textbf{不依赖拓扑}的说明。
+\item \textbf{双轴刻画}（定理 5.1、5.3、5.5）：语义充分性由 $\kappa$ 决定，局部传播充分性由 $\alpha$-无环决定；四格见证（含三角 2-着色的"弧相容通过但不可满足"）。
+\item 把 $\kappa$ 与变量消去的宽度联系起来（§6 命题 6.2′、定理 6.1、定义 6.4），并\textbf{纠正}首版"降 arity 要以升宽度为代价"的猜想：$\kappa$-分解不升宽度（完全分解且 $k_e\ge2$ 时宽度与推理代价逐位不变），两者是\textbf{互不兑换}的两个参数（命题 6.7），且只依赖 $(\kappa,w)$ 的充分性判别式\textbf{不存在}（命题 6.8，本轮新增）。
+\item 与 P6 Q6 的接口：Q6 的 $2^n$ 只来自\textbf{共享语义}（树语义下没有 $2^n$，只有多项式），因此 Q6 应重述为"共享增益的可压缩表示"（C-P7-11，论证级）。
+\end{enumerate}
+
+
+\textbf{明确不新}：Bellman 方程形式、桶消去、$\alpha$-无环判据与 join 树、Knuth 广义 Dijkstra、双模拟、semiring CSP、集合覆盖归约本身。
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{3. 高阶关系的超图表示}
+
+
+设 $J=\{x_1,\dots,x_n\}$ 为有限原子集（P6 定义 6.1），$|J|=n<\infty$。知识状态是子集 $S\subseteq J$。
+
+\subsection{3.1 基元：带标签超边}
+
+
+\textbf{定义 3.1（高阶关系 / 带标签超边）} 一条高阶关系（关系操作）是三元组
+\[r=(A_r,B_r,c_r),\qquad A_r\subsetneq J,\ B_r\subseteq J\setminus A_r,\ B_r\ne\varnothing,\ c_r:2^J\to\mathbb R_{\ge0},\]
+
+其中 $A_r$ 是\textbf{联合前置条件}（可含多个原子），$B_r$ 是\textbf{新增差量}（可含多个原子，即"多头超边"），$c_r$ 是执行代价。称
+\[\mathrm{sc}(r):=A_r\cup B_r,\qquad \mathrm{ar}(r):=|\mathrm{sc}(r)|\]
+
+为 $r$ 的\textbf{支撑}与\textbf{元数}。条件 $B_r\subseteq J\setminus A_r$ 排除了自重复，$B_r\ne\varnothing$ 排除了空操作。
+
+\textbf{定义 3.2（高阶关系结构与其支撑超图）} 有限规则集 $\mathcal R$ 与 $J$ 构成\textbf{高阶关系结构} $\mathcal T^{\mathrm{ho}}=(J,\mathcal R)$。其\textbf{支撑超图}为
+\[\mathcal H(\mathcal T^{\mathrm{ho}})=\big(J,\ \{\mathrm{sc}(r):r\in\mathcal R\}\big),\]
+
+即顶点集 $J$、超边集为各规则支撑（去重后）的超图。$\mathcal T^{\mathrm{ho}}$ 的\textbf{元数上界} $\mathrm{ar}(\mathcal T):=\max_{r\in\mathcal R}\mathrm{ar}(r)$。
+
+\textbf{注 3.1} 这一表示与 P6 定义 6.2 完全一致；本文的增量是\textbf{把 $\mathcal H(\mathcal T)$ 显式化}，因为"$\alpha$-无环性/宽度/$\kappa$"都是 $\mathcal H$ 的性质而不是 $\mathcal R$ 的逐条性质（§5、§6）。这是从"一组规则"到"一张超图"的提升。
+
+\textbf{注 3.2（关系 vs 操作）} P6 的 $r$ 是\textbf{操作}：有方向（$A_r\to B_r$）、单调、只增不减。约束满足里的 $R_e\subseteq D^{X_e}$ 是\textbf{关系}：无方向，不预设"从什么推出什么"。二者可以互译：给定关系 $R_e$，把它按"取值枚举"展开为单调操作需要引入\textbf{文字}（$x_i=v$ 作为原子）并把 $|X_e|$ 元元组变成联合前置（$2^{|X_e|}$ 条操作，每条前置 $|X_e|-1$ 个文字）。于是"关系的高阶性"与"操作的高阶性"在本文中是同一个参数 $\kappa$ 的两种读法（§7.4 给出这条对应链）。
+
+\subsection{3.2 阶数 $\kappa$：把"高阶"变成数字}
+
+
+设 $X$ 为有限变量集，$D$ 为有限域，$R\subseteq D^X$。对 $Y\subseteq X$，记 $\pi_Y R$ 为投影。
+
+\textbf{定义 3.3（$k$-可分解性 / 可分解阶数）} 称 $R$ 是 \textbf{$k$-可分解}的，若
+\[R=\bigcap_{Y\in\binom{X}{k}}\pi_Y^{-1}\!\big(\pi_Y R\big)\;=:\;\mathrm{join}_{k}(R),\]
+
+即 $R$ 等于其全部 $k$-元投影的 join。定义
+\[\kappa(R):=\min\{k\in\{1,\dots,|X|\}:\ R \text{ 是 } k\text{-可分解的}\}\]
+
+（$k=|X|$ 时为 $R=\pi_X R$，恒成立，故 $\kappa$ 良定义）。对约束实例 $\mathcal I=(\{R_e\})$，$\kappa(\mathcal I):=\max_e\kappa(R_e)$，并称 $\kappa(\mathcal I)-1$ 为该实例的\textbf{超二元度}：它是"必须看到多少元联合才能保住语义"的最小数字。
+
+\textbf{注 3.3} $\kappa$ 在有限实例上可计算（穷举所有 $k$-投影再算 join，$k$ 从 2 试起）。原型 XP2 对 parity$_k$、NAE$_3$、$\mathrm{card}\le t$ 各算出 $\kappa$（读数见 §8.2）。
+
+\subsection{3.3 高阶知识状态 Bellman}
+
+
+\textbf{定义 3.4（高阶 Bellman 值函数）} 对目标 $G\subseteq J$ 与状态 $S\subseteq J$，定义
+$$V\^{}\{\mathrm\{dag\}\}\_G(S)=\begin\{cases\}
+0, \& G\subseteq S,\\[2pt]
+\displaystyle\min\_\{r\in\mathcal A(S)\}\big[c\_r(S)+V\^{}\{\mathrm\{dag\}\}\_G(S\cup B\_r)\big], \& G\not\subseteq S,\ \mathcal A(S)\ne\varnothing,\\[2pt]
++\infty, \& G\not\subseteq S,\ \mathcal A(S)=\varnothing,
+\end\{cases\}$$
+其中 $\mathcal A(S)=\{r\in\mathcal R: A_r\subseteq S,\ B_r\not\subseteq S\}$（P6 定义 6.2）。这就是 P6 定义 6.3 的\textbf{高阶版}：$A_r$ 可以是任意大（联合前置），$B_r$ 可以是多头（一次填入多个空孔），并且本节把支撑超图 $\mathcal H$ 显式化以供 §5–§6 的结构分析使用。
+
+\textbf{命题 3.1（与 P6 的同一性）} 在常数代价、有限 $\mathcal R$ 下，定义 3.4 的 $V^{\mathrm{dag}}_G(S)$ 与 P6 定义 6.3 的 $V_G(S)$ 逐项相同。
+\textit{证明}：两式的递归基、递归式、不可达约定逐字相同，仅记号改了上标。∎
+
+\textbf{注 3.4（为何仍称"高阶"）} 三处：（i）$|A_r|\ge2$ 且 $|B_r|\ge1$ 时规则不可分解为单前提规则（parity 即反例，§5.4）；（ii）支撑超图 $\mathcal H$ 的结构（$\alpha$-无环、宽度）成为可分析对象；（iii）同一 $\mathcal H$ 上还有第二种代价语义（定义 3.6），二者不等价（定理 4.6–4.7）。
+
+\subsection{3.4 超路径：超边派生树}
+
+
+\textbf{定义 3.5（$S$-派生树 / 超路径）} 给定基状态 $S\subseteq J$ 与原子 $g\in J$。一个 $S$-攻击树（derivation）是对 $g$ 的有限树 $T$，每个节点标以一个原子或一条规则：
+\begin{enumerate}\itemsep2pt
+\item 叶节点标以原子 $a\in S$，代价 0；
+\item 内部节点标以规则 $r\in\mathcal R$，其子节点按 $A_r$ 的元素一一对应（每个 $a\in A_r$ 得到一个子树），并要求节点"产出"某 $y\in B_r$；
+\item 根产出 $g$。
+\end{enumerate}
+
+
+$T$ 的\textbf{树代价} $C^{\mathrm{tree}}(T):=\sum_{\text{内部节点 }r}c_r$（同一规则出现 $m$ 次即计 $m$ 次）。定义
+\[d_{\mathcal H}(S,g):=\min\{C^{\mathrm{tree}}(T):\ T\ \text{是}\ S\text{-派生树，根产出}\ g\}\in\mathbb R_{\ge0}\cup\{+\infty\}.\]
+
+当 $|A_r|=|B_r|=1$ 时，定义 3.5 退化为 P6 §3 的路径：$d_{\mathcal H}(\{i\},j)=\inf_P\sum_{e\in P}W_e$。
+
+\textbf{这张树就是超图意义上的超路径（hyperpath）}：每个内部节点对应一次"全部前提同时成立才能派生"的 AND 分支 [3][4]。
+
+\subsection{3.5 两种代价语义：树 vs 共享}
+
+
+\textbf{定义 3.6（共享语义）} 设 $D\subseteq\mathcal R$。$D$ 的\textbf{闭包} $\mathrm{cl}_D(S)$ 是从 $S$ 出发、反复应用"若 $r\in D$ 且 $A_r\subseteq X$ 则把 $B_r$ 并入 $X$"得到的最小不动点。称 $D$ 是「$S$-派生集」对 $G$，若 $G\subseteq\mathrm{cl}_D(S)$。\textbf{共享代价}为 $C^{\mathrm{dag}}(D):=\sum_{r\in D}c_r$（每个规则实例只计一次费），并定义
+\[\widetilde V_G(S):=\min\{C^{\mathrm{dag}}(D):\ D\subseteq\mathcal R,\ G\subseteq\mathrm{cl}_D(S)\}.\]
+
+
+\textbf{命题 3.2（$\widetilde V=V^{\mathrm{dag}}$）} 常数代价下，$\widetilde V_G(S)=V^{\mathrm{dag}}_G(S)$。
+\textit{证明}：（$\ge$）设 $D$ 派生 $G$，则存在 $D$ 的一个排列 $r_1,\dots,r_m$ 使每个 $r_i$ 在状态 $S\cup\bigcup_{j<i}B_{r_j}$ 可执行（按闭包构造的轮次排序；单调性保证 $B_r\not\subseteq$ 当前状态，否则该规则冗余可删）。于是该执行序列的总代价 $=\sum_{r\in D}c_r$，故 $V^{\mathrm{dag}}\le C^{\mathrm{dag}}(D)$。（$\le$）任一执行序列中每规则最多用一次（一旦应用则 $B_r\subseteq S$ 之后再不可执行），取 $D$ 为所用规则集，则 $G\subseteq\mathrm{cl}_D(S)$ 且 $C^{\mathrm{dag}}(D)$ 等于该序列代价。∎
+
+\textbf{所以 $V^{\mathrm{dag}}$ 就是"共享语义"}：共享中间结果意味着同一规则实例只计一次费（P6 §6.4 的"共享中间结果"正是此意）；而定义 3.5 的树语义把共享的中间结果\textbf{复制}到每一条分支上计费。
+
+\textbf{定义 3.7（高阶带权代价）} 本文用两个量刻画"高阶带权代价"：树型的 $d_{\mathcal H}(S,g)$（单目标）与共享型的 $V^{\mathrm{dag}}_G(S)$（可为多目标 $G$）。两者的分离是本文定理 4.6–4.7 的主题。
+
+\subsection{3.6 高阶距离}
+
+
+\textbf{定义 3.8（高阶距离）} 称 $d_{\mathcal H}:(2^J)\times J\to\mathbb R_{\ge0}\cup\{+\infty\}$ 为 $\mathcal T^{\mathrm{ho}}$ 的\textbf{高阶距离}。它与 P6 的 $d_W$ 的关键差别是：$d_W$ 的定义域是 $J\times J$（单点对单点），$d_{\mathcal H}$ 的定义域是 $2^J\times J$（\textbf{状态对原子}），因为"从一批前提联合派生一个结论"才是高阶推理的最小单位。
+
+\subsection{3.7 高阶等价}
+
+
+\textbf{定义 3.9（行为等价与结构等价）} 设 $G$ 为固定目标。
+\begin{enumerate}\itemsep2pt
+\item \textbf{行为等价}（值剖面等价，P6 [34] 命题 1.1）：$S\equiv_G S'\iff V^{\mathrm{dag}}_G(S)=V^{\mathrm{dag}}_G(S')$。
+\item \textbf{$G$-相对结构等价（超边匹配双模拟）}：关系 $\approx_G\subseteq 2^J\times2^J$ 满足的三条：
+\end{enumerate}
+
+\begin{itemize}\itemsep2pt
+\item (目标一致) $G\subseteq S\iff G\subseteq S'$；
+\item (forth) 对每个 $r\in\mathcal A(S)$，存在 $r'\in\mathcal A(S')$ 使 $c_{r'}(S')\le c_r(S)$ 且 $(S\cup B_r)\approx_G(S'\cup B_{r'})$；
+\item (back) 对称方向同条件。
+\end{itemize}
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{高阶距离等价}：$S\equiv^{\mathrm{tree}} S'\iff\forall g\in J:\ d_{\mathcal H}(S,g)=d_{\mathcal H}(S',g)$。
+\end{enumerate}
+
+
+\textbf{命题 3.3（含入关系）} $\approx_G\ \subseteq\ \equiv_G$，且 $\approx_G\ \subseteq\ \equiv^{\mathrm{tree}}$ 在常数代价下成立。
+\textit{证明}：见命题 4.9 与 §4.6。∎
+
+\textbf{注 3.5（不声称相等）} 反向不含入：P6 的 Q6 专项 [34] 已构造出"行为商 3–10 类而双模拟商 720–1020 类"的系统（$n=10$），故结构等价可指数级细于行为等价。本文只引用该现象，不重复构造。
+
+\subsection{3.8 退化检查}
+
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{2.85cm}}
+\toprule
+情形 & $\mathrm{ar}$ & $\kappa$ & $d_{\mathcal H}$ & $V^{\mathrm{dag}}$ \\
+\midrule
+\endhead
+普通图最短路（$A_r,B_r$ 均单元） & 2 & — & $=d_W$（P6 §3） & $=$ 路径长度（单头单前提时树=共享，无共享增益） \\
+P6 知识状态 Bellman & 任意 & — & — & 同 $V_G$（命题 3.1） \\
+二元约束 CSP & 2 & 2 & — & — \\
+parity$_n$ & $n$ & $n$ & — & — \\
+菱形共享族（定理 4.7） & 2 & — & $3(2^k-1)$ & $3k$ \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{4. 高阶 Bellman 的正确性与代价语义的分离}
+
+
+\subsection{4.1 高阶 Bellman 的正确性与终止}
+
+
+\textbf{命题 4.1（有限性、终止、无环）} 设 $J$ 有限、$\mathcal R$ 有限可枚举、$c_r(S)\ge0$。则：
+\begin{enumerate}\itemsep2pt
+\item 状态空间 $\mathcal S\subseteq 2^J$ 有限，$|\mathcal S|\le 2^n$；
+\item 每条可执行转移严格增加 $|S|$（因 $B_r\not\subseteq S$），故状态转移图是 DAG，任一执行序列长度 $\le n-|S_0|$；
+\item 定义 3.4 的最小值按 $|S|$ 降序唯一递归确定；
+\item 若可达，则 $V^{\mathrm{dag}}_G(S)$ 等于最小执行序列代价（且可达）；若不可达则为 $+\infty$。
+\end{enumerate}
+
+
+\textit{证明}：同 P6 命题 6.1（把 $c_r$ 换为 $c_r(S)$ 不影响归纳：每个转移的目标状态 $|S'|>|S|$，故 $V(S')$ 已定；有限集合上的最小值在允许 $+\infty$ 的扩展实数中可取）。∎
+
+\textbf{定理 4.2（高阶 Bellman 最优性）} 在命题 4.1 的假设下，对任意 $S_0,G$：
+(a) 若存在把 $S_0$ 派生到含 $G$ 的执行序列，则 $V^{\mathrm{dag}}_G(S_0)$ 是全部可行序列代价的下确界且可达；沿每步取极小者回溯得一条最优序列；
+(b) 否则 $V^{\mathrm{dag}}_G(S_0)=+\infty$；
+(c) 方程有唯一非负扩展实数值解。
+\textit{证明}：由命题 4.1(3)(4) 与 DAG 上按 $|S|$ 的归纳（同 P6 定理 6.2）。∎
+
+\textbf{注 4.1（诚实标注）} 定理 4.2 是 P6 定理 6.2 的记号重写，\textbf{不构成新结果}（C-P7-04）。它在本文的作用是给出后续命题的共同地基：因为 $V^{\mathrm{dag}}$ 就是共享语义（命题 3.2），下文 4.4 的 NP-难性直接说的是 P6 的 $V_G$。
+
+\subsection{4.2 共享 $\le$ 树}
+
+
+\textbf{命题 4.3（共享不比树贵）} 常数代价下，对任意 $S\subseteq J$、$g\in J$：
+\[V^{\mathrm{dag}}_{\{g\}}(S)\ \le\ d_{\mathcal H}(S,g).\]
+
+\textit{证明}：取实现 $d_{\mathcal H}(S,g)$ 的派生树 $T$（若 $d=+\infty$ 则平凡）。令 $D$ 为 $T$ 中出现过的规则集合（去重）。对 $T$ 的高度归纳证明：每个节点产出的原子都属于 $\mathrm{cl}_D(S)$——叶产出 $a\in S\subseteq\mathrm{cl}_D(S)$；内部节点 $r$ 的各子节点产出 $a\in A_r$ 均在 $\mathrm{cl}_D(S)$ 中，故 $A_r\subseteq\mathrm{cl}_D(S)$，于是 $B_r\subseteq\mathrm{cl}_D(S)$，节点产出 $y\in B_r\subseteq\mathrm{cl}_D(S)$。故根产出 $g\in\mathrm{cl}_D(S)$。又 $C^{\mathrm{dag}}(D)=\sum_{r\in D}c_r\le\sum_{\text{出现}}c_r=C^{\mathrm{tree}}(T)$，取最小得结论。∎
+
+\textbf{推论 4.4（多目标）} 常数代价下 $V^{\mathrm{dag}}_G(S)\le \max_{g\in G} d_{\mathcal H}(S,g)$ 一般\textbf{不}成立（共享可在多目标间摊销）；成立的是 $V^{\mathrm{dag}}_G(S)\le\sum_{g\in G}d_{\mathcal H}(S,g)$，因为对每个 $g$ 取一棵派生树、把所得规则集合并即可。
+
+\subsection{4.3 树语义可在多项式时间内计算}
+
+
+\textbf{命题 4.5（Knuth 广义 Dijkstra [3]）} 设 $c_r\ge0$ 为常数、$\mathcal R$ 有限。则 $d:=d_{\mathcal H}(S,\cdot)$ 是方程组
+\[d(g)=\min\Big\{\mathbf 1_{g\in S}\cdot 0,\ \min_{r:\,g\in B_r}\big[c_r+\textstyle\sum_{a\in A_r}d(a)\big]\Big\}\]
+
+的\textbf{最小}非负解，且可由标签设定算法在 $O((n+m)\log n)$ 时间（$m=|\mathcal R|$，二叉堆）内算出。
+\textit{证明思路}：$c_r\ge0$ 给出"superior"性质：$c_r+\sum_{a\in A_r}d(a)\ge d(a)$ 对每个 $a\in A_r$ 成立，且函数对各分量单调。故按标签值递增的次序，一旦某原子以最小标签出堆，其值即最终值（反证：若存在更小派生树，取树中第一个未最终化节点，其子节点标签都不大于它，矛盾）。复杂度来自每条规则在每个尾原子出堆时被扫描一次。∎
+
+\textbf{注 4.2} 命题 4.5 是 Knuth [3] 的既定结果，本文只作重述，用于与定理 4.6 对照。树语义的"多项式可算"与共享语义的"NP-完全"构成 §4.4 的对比。
+
+\subsection{4.4 共享语义是 NP-完全的}
+
+
+\textbf{定理 4.6（共享语义的 NP-完全性）} 判定问题
+\[\text{SC-BELLMAN}:=\big\{(J,\mathcal R,S_0,G,B):\ V^{\mathrm{dag}}_G(S_0)\le B\big\}\]
+
+（常数整数代价、$J$ 与 $\mathcal R$ 有限）是 NP-完全的。
+\textit{证明}：（属于 NP）猜测 $D\subseteq\mathcal R$，验证 $G\subseteq\mathrm{cl}_D(S_0)$（迭代至不动点，$O(nm)$）并检查 $\sum_{r\in D}c_r\le B$。
+（NP-难）由集合覆盖 [6] 归约。设集合覆盖实例：全集 $U=\{u_1,\dots,u_p\}$、族 $\{S_1,\dots,S_m\}\subseteq 2^U$、预算 $B$。构造原子
+\[J=\{t\}\cup\{s_1,\dots,s_m\}\cup\{u_1,\dots,u_p\},\]
+
+规则（代价为常数）：
+\begin{itemize}\itemsep2pt
+\item $r_i^{\mathrm{sel}}=(\varnothing,\{s_i\},1)$，$i=1..m$；
+\item $r_{ij}=(\{s_i\},\{u_j\},0)$，对每个 $u_j\in S_i$；
+\item $r^{*}=(\{u_1,\dots,u_p\},\{t\},0)$。
+\end{itemize}
+
+取 $S_0=\varnothing$、$G=\{t\}$。因 $s_i$ 只能由 $r^{\mathrm{sel}}_i$ 产出，$u_j$ 只能由某个 $r_{ij}$ 产出，$t$ 只能由 $r^*$ 产出，故任何派生 $t$ 的规则集 $D$ 必含 $r^*$，且对每个 $j$ 存在 $i$ 使 $u_j\in S_i$ 且 $D\ni r^{\mathrm{sel}}_i$；于是 $I:=\{i:r^{\mathrm{sel}}_i\in D\}$ 是覆盖。反之任一覆盖 $I$ 给出代价 $|I|$ 的派生集。故 $V^{\mathrm{dag}}\le B\iff$ 存在大小 $\le B$ 的覆盖。∎
+
+\textbf{注 4.3（为何这条重要）} P6 的 $V_G$ 正是共享语义（命题 3.2），所以 P6 的 $O(2^n|\mathcal R|)$ 状态 DP 不是"实现不够聪明"：\textbf{在共享语义下，该问题本身是 NP-完全的}，且在 $|G|=1$ 时亦然（上面的归约用了 $r^*$ 把多目标压成单目标）。这与 Bylander 等 [15] 的"最小代价证明/溯因"复杂度结论同源；本文的增量是把这条复杂度与"树语义多项式"并置，由此得到 §4.5 的分离。
+
+\subsection{4.5 两种语义可相差指数}
+
+
+\textbf{定理 4.7（菱形族：树 $3(2^k-1)$、共享 $3k$）} 设 $k\ge1$，取 $3k+1$ 个原子 $\{w_0\}\cup\{v_i,u_i,w_i\}_{i=1}^{k}$，规则
+\[\{w_{i-1}\}\to\{v_i\}\ (c=1),\qquad \{w_{i-1}\}\to\{u_i\}\ (c=1),\qquad \{v_i,u_i\}\to\{w_i\}\ (c=1)\]
+
+（$i=1..k$，$w_0$ 为基）。则
+\[d_{\mathcal H}(\{w_0\},w_k)=3(2^{k}-1),\qquad V^{\mathrm{dag}}_{\{w_k\}}(\{w_0\})=3k.\]
+
+\textit{证明}：记 $T_i:=d_{\mathcal H}(\{w_0\},w_i)$。$T_0=0$；$T(v_i)=T(u_i)=T_{i-1}+1$；因 $\{v_i,u_i\}\to\{w_i\}$ 是产出 $w_i$ 的唯一规则，$T_i=T(v_i)+T(u_i)+1=2T_{i-1}+3$。解递推：$T_i=3(2^i-1)$。
+另一方面，产出 $w_i$ 必用 $(\{v_i,u_i\},\{w_i\})$，产出 $v_i,u_i$ 必用两条一元规则；故任何派生 $w_k$ 的序列每层至少 3 次应用、总代价 $\ge 3k$；而"自下而上逐层应用三条规则"给出代价 $3k$。∎（原型核对：$k=4,8,10$ 时树 $45,765,3069$、共享 $12,24,30$。）
+
+\textbf{定理 4.8（分层族：树 $2^L-1$、共享 $3(L-1)$）} 取 $L+1$ 层、每层 3 个原子，第 0 层 ${0,1,2}$ 为基（$S_0$ 含三个原子），第 $l$ 层的三个原子分别由第 $l-1$ 层的三个二元组 $(0,1),(1,2),(0,2)$ 派生（代价 1）。则目标为末层第 3 个原子时 $d_{\mathcal H}=2^{L}-1$、$V^{\mathrm{dag}}=3(L-1)$，而 $n=3(L+1)$。
+\textit{证明}：$T_l=1+2T_{l-1}$，$T_1=1$，故 $T_L=2^{L}-1$（归纳）。共享：末原子需上一层第 1、3 个原子，它们又需再上一层的三个原子，按层计数得 $1+2+3(L-2)=3(L-1)$。∎（读数：$L=3,5,7$ 时树 $7,31,127$、共享 $6,12,18$。）
+
+\textbf{推论 4.9（语义不可互换）} 若以超图最短路（树语义）的 $d_{\mathcal H}$ 作为 P6 的"执行代价"，则得到的值系统性地\textbf{小于}真值 $V_G$；反之若用 $V_G$，则不能用 Knuth 类的多项式超图算法。因此 P6 的 $(V_G,d_W)$ 双层结构必须明确写出各自属于哪一种语义，否则会出现"用多项式算法报告了更低的代价"这类错误。
+
+\textbf{注 4.4（对 P6 的意义）} P6 §6 指出 $V_G$ 的时间复杂度是 $O(2^n|\mathcal R|)$，并把组合爆炸归因于"高阶联合条件带来的组合本质"。定理 4.6–4.8 把这句话精确化为：\textbf{共享语义 NP-完全 + 树语义与共享语义可指数分离}。P6 §10 的 Q6（是否可压缩）因此应读作"共享增益是否可压缩表示"——因为树语义下没有 $2^n$，只有多项式（C-P7-11，论证级）。
+
+\subsection{4.6 高阶次可加性：共享语义成立、树语义失效}
+
+
+\textbf{命题 4.10（共享语义的次可加性）} 常数代价下，对任意 $S\subseteq J$、$x,y\in J$：
+\[V^{\mathrm{dag}}_{\{x\}}(S)\ \le\ V^{\mathrm{dag}}_{\{y\}}(S)+V^{\mathrm{dag}}_{\{x\}}(S\cup\{y\}).\]
+
+\textit{证明}：取实现右端两项的派生集 $D_1$（从 $S$ 派生 $y$）与 $D_2$（从 $S\cup\{y\}$ 派生 $x$），令 $D:=D_1\cup D_2$。由闭包单调性，$y\in\mathrm{cl}_{D_1}(S)\subseteq\mathrm{cl}_D(S)$；再用 $D_2$ 迭代，得 $x\in\mathrm{cl}_{D_2}(\mathrm{cl}_{D_1}(S))\subseteq\mathrm{cl}_D(S)$，故 $D$ 从 $S$ 派生 $x$。代价满足 $C^{\mathrm{dag}}(D)\le C^{\mathrm{dag}}(D_1)+C^{\mathrm{dag}}(D_2)$（重复规则只计一次），取最优得结论。∎
+
+\textbf{修正注 4.5′（Rev.15：树语义版本已撤回（原已证））} 本文此前把同一不等式写成树距离 $d_{\mathcal H}(S,x)\le d_{\mathcal H}(S,y)+d_{\mathcal H}(S\cup\{y\},x)$ 并标"已证"；该陈述\textbf{已撤回（原已证）}，在树语义下不成立。原因：树代价按规则出现次数计费（定义 3.5），把 $T_2$ 中每个标 $y$ 的叶替换为 $T_1$ 时，若 $T_2$ 含 $k\ge2$ 个 $y$ 叶，替换后代价为 $C^{\mathrm{tree}}(T_2)+k\,C^{\mathrm{tree}}(T_1)$，而原证明只写了 $k=1$ 的情形。反例：$S=\{s\}$，规则 $\{s\}\to\{y\}$、$\{y\}\to\{u\}$、$\{u,y\}\to\{x\}$ 各代价 1。则 $d_{\mathcal H}(S,y)=1$、$d_{\mathcal H}(S\cup\{y\},x)=2$（$y$ 取叶、$u$ 由 $\{y\}\to\{u\}$ 得），右端 $=3$；但 $d_{\mathcal H}(S,x)=4$（$x$ 的两支 $u,y$ 各需一次 $\{s\}\to\{y\}$）。$4>3$。注 4.5 只排除了状态相关代价，未覆盖此反例；故命题 4.10 改以共享语义陈述，树语义下只保留 $|A_r|=|B_r|=1$ 的退化情形。
+
+\textbf{推论 4.11（P6 Q2 的高阶提升：共享语义版）} 当 $|A_r|=|B_r|=1$ 时共享语义与树语义重合为普通最短路，命题 4.10 退化为普通三角不等式 $d(x,z)\le d(x,y)+d(y,z)$（树语义也成立）；故"三角不等式由路径拼接导出"这一 P6 的"输入公理 $\to$ 输出定理"反转在共享语义下仍以状态参数化次可加性的形式成立（$V^{\mathrm{dag}}$ 不是 $J\times J$ 上的度量）。树语义下的一般次可加性不成立（修正注 4.5′）。
+
+\textbf{注 4.5（\texttt{[缺口]}）} 若 $c_r$ 状态相关，则"同一规则在不同状态多次出现如何计费"没有规范定义，树语义的派生树代价需额外的"计费规则"公理，\texttt{[缺口]}；命题 4.10 只对常数代价证明（共享语义下按 $C^{\mathrm{dag}}(D_1\cup D_2)\le C^{\mathrm{dag}}(D_1)+C^{\mathrm{dag}}(D_2)$ 计费）。
+
+\textbf{命题 4.12（自身零距离）} $x\in S\Rightarrow d_{\mathcal H}(S,x)=0$；若所有 $c_r>0$ 则 $d_{\mathcal H}(S,x)=0\iff x\in S$。
+
+\subsection{4.7 高阶等价与值保持}
+
+
+\textbf{命题 4.13（$\approx_G\subseteq\equiv_G$）} 若 $S\approx_G S'$，则 $V^{\mathrm{dag}}_G(S)=V^{\mathrm{dag}}_G(S')$。
+\textit{证明}：对 $\mathcal S\times\mathcal S$ 上的良基偏序 $|J\setminus S|+|J\setminus S'|$ 归纳。若 $G\subseteq S$，由目标一致 $G\subseteq S'$，两边 $=0$。否则由 forth 取极小者 $r^*$ 使 $V(S)=c_{r^*}(S)+V(S\cup B_{r^*})$，由 forth 存在 $r'$ 匹配，$c_{r'}(S')\le c_{r^*}(S)$，且 $(S\cup B_{r^*})\approx_G(S'\cup B_{r'})$，后者状态"缺口"变小，由归纳 $V(S\cup B_{r^*})=V(S'\cup B_{r'})$，故 $V(S')\le c_{r'}(S')+V(S'\cup B_{r'})\le V(S)$；反向由 back 同理。∎
+
+\textbf{注 4.6} 树语义下的对应命题需要"超边匹配"（要求匹配规则的前置集合可以整块对应，且代价按元数匹配），本文不证明，\texttt{[缺口]}。
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{5. 两两表示何时足够}
+
+
+本节把 P6 的否定结果（Q3）转为\textbf{正刻画}：在什么条件下两两表示足够？答案是两个\textbf{互相独立}的条件：一个算术的（关系的 $\kappa$）、一个拓扑的（超图的 $\alpha$-无环性）。
+
+\subsection{5.1 设定与两两表示}
+
+
+设约束实例 $\mathcal I=(X,\{D_x\},\{R_e\}_{e\in E})$，$R_e\subseteq\prod_{x\in X_e}D_x$；解集 $T(\mathcal I)=\{t\in\prod_x D_x:\ t|_{X_e}\in R_e\ \forall e\}$。
+
+\textbf{定义 5.1（两两表示）} 实例 $\mathcal I$ 的\textbf{两两表示}指数据 $\big(\{D_x\},\{\pi_{\{x,y\}}T(\mathcal I)\}_{x\ne y}\big)$：即所有变量的取值域与解集的两两投影（等价地，所有两两统计量）。称两两表示\textbf{语义充分}，若
+\[T(\mathcal I)=\mathrm{join}_2\big(T(\mathcal I)\big)=:\big\{t:\ \pi_{\{x,y\}}t\in\pi_{\{x,y\}}T(\mathcal I)\ \forall x\ne y\big\}.\]
+
+称两两表示\textbf{传播充分}，若在仅用两两信息做局部一致性（弧相容）传播后，能正确判定可满足性并给出全部解。
+
+\textbf{注 5.1} P6 推论 5.5 的"两两图"是两两表示的\textbf{图化}（以两两统计量造边权）；本文的语义充分性不依赖边权如何取，因此比 P6 的推论更基本。
+
+\subsection{5.2 语义充分性的刻画}
+
+
+\textbf{定理 5.1（语义充分 $\iff$ 解集 2-可分解）} $T=T(\mathcal I)$ 的两两表示语义充分 $\iff$ $\kappa(T)\le2$（等价地 $\mathrm{join}_2(T)=T$）。
+\textit{证明}：语义充分即 $T=\mathrm{join}_2(T)$，按定义 3.3 这正是"$T$ 是 2-可分解的"，即 $\kappa(T)\le2$。注意 $T\subseteq\mathrm{join}_2(T)$ 恒成立（任何 $t\in T$ 的二元投影必在该投影中），故 $\mathrm{join}_2(T)=T$ 与 $\kappa(T)\le2$ 是同一条件的两种写法；$\kappa(T)=1$（单变量投影即已足够）是更强的特殊情形，蕴含 $\kappa(T)\le2$，无例外。∎
+
+\textbf{定理 5.2（约束 2-可分解 $\Rightarrow$ 解集 2-可分解）} 若每个 $R_e$ 都是 2-可分解的（$\kappa(R_e)\le2$），则 $T(\mathcal I)$ 是 2-可分解的，从而两两表示语义充分。
+\textit{证明}：分三步。
+(i) \textbf{柱面扩张保持 2-可分解}：设 $R\subseteq\prod_{x\in X_e}D_x$ 是 2-可分解的，$\mathrm{cyl}(R)=\{t\in\prod_xD_x:\ t|_{X_e}\in R\}$。取 $t$ 使所有二元投影 $\pi_{\{x,y\}}t\in\pi_{\{x,y\}}\mathrm{cyl}(R)$。对任意 $\{x,y\}\subseteq X_e$，由 $\pi_{\{x,y\}}\mathrm{cyl}(R)=\pi_{\{x,y\}}R$ 得 $\pi_{\{x,y\}}(t|_{X_e})\in\pi_{\{x,y\}}R$；而 $\kappa(R)\le2$ 故 $t|_{X_e}\in R$，于是 $t\in\mathrm{cyl}(R)$。另一方向显然。
+(ii) \textbf{2-可分解关系对交封闭}：设 $S_1,S_2$ 2-可分解，取 $t$ 使每对 $\pi_{\{x,y\}}t\in\pi_{\{x,y\}}(S_1\cap S_2)$。则 $\pi_{\{x,y\}}t\in\pi_{\{x,y\}}S_1$ 对每对成立，故 $t\in S_1$；同 $t\in S_2$；故 $t\in S_1\cap S_2$，方向另一显然。
+(iii) $T(\mathcal I)=\bigcap_e\mathrm{cyl}(R_e)$，由 (i)(ii) 得 $T$ 2-可分解，再由定理 5.1 得语义充分。∎
+
+\textbf{注 5.2} (ii) 是短的，但它是"为什么 2-可分解性可以在约束之间传递"的关键：它使定理 5.2 成为一个\textbf{关于结构而非关于单个反例}的正结果。反方向不成立：存在解集 2-可分解而个别约束非 2-可分解的实例（其余约束把 join 的伪解切掉），所以定理 5.2 只是充分条件，\texttt{[缺口]} 是完整刻画。
+
+\textbf{定理 5.6（$k$ 阶传递性；定理 5.2 的一般 $k$ 版）} 设 $k\ge1$。若 $\kappa(R_e)\le k$ 对每个 $e$ 成立，则 $\kappa(T(\mathcal I))\le k$；等价地
+\[\kappa\big(T(\mathcal I)\big)\;\le\;\kappa(\mathcal I)=\max_{e}\kappa(R_e).\]
+
+\textit{证明}：分三步。(i) \textbf{单调性}：$j\le k\Rightarrow \mathrm{join}_{k}R\subseteq\mathrm{join}_{j}R$（$t\in\mathrm{join}_k R$ 意味着 $t$ 的每个 $k$-投影落在 $\pi R$ 中，而 $j$-投影由 $k$-投影决定，故每个 $j$-投影也落在 $\pi R$ 中），于是"$j$-可分解 $\Rightarrow$ $k$-可分解"；(ii) \textbf{柱面扩张保持}：$R$ $k$-可分解 $\Rightarrow$ $\mathrm{cyl}(R)$ $k$-可分解（把定理 5.2(i) 论证中的 2 换成 $k$，逐字成立）；(iii) \textbf{$k$-可分解关系对交封闭}（同定理 5.2(ii)：$\pi_Y(S_1\cap S_2)\subseteq\pi_Y S_i$，故全部 $k$-投影在 $\pi(S_1\cap S_2)$ 中蕴含在 $\pi S_i$ 中）。由 $T(\mathcal I)=\bigcap_e\mathrm{cyl}(R_e)$ 与 (ii)(iii) 得 $T$ $k$-可分解，即 $\kappa(T)\le k$；取 $k=\max_e\kappa(R_e)$ 得第二式。∎
+
+\textbf{注 5.7（诚实标注：$k=2$ 是既有观察）} $k=2$ 时定理 5.6 逐字退化为定理 5.2。"2-可分解关系类对交与柱面扩张封闭"是 CSP/数据库文献中的既有观察（2-decomposable relations），本文写出一般 $k$ 形式只为与 $\kappa$ 接口；\textbf{不声称 $k=2$ 情形的原创性}。定理 5.6 的新意只在"$\kappa(\mathcal I)$ 是解集 $\kappa$ 的一个上界"这一句的记账方式。
+
+\textbf{命题 5.7（$\kappa(\mathcal I)$ 不是判别式：$\kappa(\mathcal I)=4$ 而 $\kappa(T)\le2$）} 设 $X=\{x_1,x_2,x_3,x_4\}$、$D=\{0,1\}$。
+
+\begin{itemize}\itemsep2pt
+\item (a) $\mathcal I_1=\{R^{\oplus}_4,\ x_1=0,\ x_2=0,\ x_3=0\}$：$\kappa(\mathcal I_1)=4$，$T=\{(0,0,0,0)\}$，$\kappa(T)=1$；
+\item (b) $\mathcal I_2=\{R^{\oplus}_4,\ x_1=0,\ x_2=0\}$：$\kappa(\mathcal I_2)=4$，$T=\{(0,0,0,0),\ (0,0,1,1)\}$，$\kappa(T)=2$。
+\end{itemize}
+
+
+\textit{证明}：(a) 单变量约束 $\kappa=1$（定义 3.3：1-投影即自身），故 $\kappa(\mathcal I_1)=\max\{4,1,1,1\}=4$；$x_1=x_2=x_3=0$ 与 $\sum x_i\equiv0$ 强制 $x_4=0$，故 $T$ 是单点；单点关系的每个 1-投影也是单点（$\pi_iT=\{0\}$），其 join 为同一点集，故 $\kappa(T)=1$。(b) 在 $x_1=x_2=0$ 下奇偶条件化为 $x_3=x_4$，故 $T=\{(0,0,0,0),(0,0,1,1)\}$；其二元投影为 $\pi_{\{1,2\}}T=\pi_{\{3,4\}}T$ 中的 $\pi_{\{1,2\}}T=\{(0,0)\}$、$\pi_{\{3,4\}}T=\{(0,0),(1,1)\}$，以及 $\pi_{\{1,3\}}T=\pi_{\{1,4\}}T=\pi_{\{2,3\}}T=\pi_{\{2,4\}}T=\{(0,0),(0,1)\}$；全部六对的 join 恰为 $T$（$x_1=x_2=0$ 且 $x_3=x_4$），故 $\kappa(T)=2$；而 1-投影的 join 为 $\{x_1=x_2=0\}$（4 个点），故 $\kappa(T)\ne1$。∎（原型读数：XP4-(E) 的三行 $\kappa(\mathcal I)=4,\ w=3$ 上 $|T|=8/2/1$，$\kappa(T)=4/2/1$，对应 $\mathcal I_p$ 与 (b)、(a)。）
+
+\textbf{注 5.8（缺口仍在，但已定位）} 定理 5.6 说明"$\kappa(\mathcal I)\le k$"充分；命题 5.7 说明它不必要。故"两两表示充分"的\textbf{精确}判据只能落在 $T$ 上（定理 5.1）；把它译成语法量的完整刻画仍为 \texttt{[缺口]}，且 §6.4 的\textbf{命题 6.8 证明任何只依赖 $(\kappa,w)$ 的函数都不可能是判据}。
+
+\textbf{推论 5.3（P6 情形的定位）} P6 的 XOR 实例 $\{R^{\oplus}_3\}$ 中，由定理 5.4（下）$\kappa=3>2$，定理 5.2 的前提不满足，故两两表示语义不充分——这与 P6 命题 5.1/5.2 的数值结果一致（$|R|=4$，二元 join $=8$）。
+
+\subsection{5.3 拓扑：局部传播何时充分}
+
+
+\textbf{定理 5.3（$\alpha$-无环性 $\Rightarrow$ 局部传播充分；经典重述 [9]）} 设 $\mathcal H=(X,E)$ 为约束超图。若 $\mathcal H$ 是 $\alpha$-无环的（等价于：存在 join 树，等价于 GYO 归约成功），则
+(i) 存在 join 树 $J$，使对任意变量 $x$，包含 $x$ 的所有超边在 $J$ 中连通（running intersection）；
+(ii) 已在 join 树上做局部（父-子）相容性检验的赋值可以自顶向下扩展为全局解（"局部一致 $\Rightarrow$ 全局一致"）；
+(iii) 因此可满足性可在 $O(|E|\cdot d^{\mathrm{ar}})$ 时间判定（对二元约束即 $O(|E|d^2)$），且两两信息足以驱动该判定。
+\textit{证明}：引理 (i)(ii)(iii) 均为文献 [9][11] 的标准结果（join 树的 running intersection 由 $\alpha$-无环性给出；自顶向下的扩展用归约到单变量的归纳）。∎
+
+\textbf{注 5.3（本文的增量不在定理 5.3）} 我们重述它，只为把"两两充分"拆成两个可分别检查的条件：§5.2 的 arity 条件与 §5.3 的拓扑条件。P6 的否定结果把两者混在一起（"两两图不够"），于是无法回答"加什么条件才够"。
+
+\textbf{命题 5.4（有环时局部传播不完备）} 取 $X=\{x,y,z\}$、$D_x=\{0,1\}$、三条约束 $x\ne y$、$y\ne z$、$x\ne z$（超图 $\{xy,yz,xz\}$ 是"面超图"，非 $\alpha$-无环）。则：弧相容传播后每个值都有支撑（弧相容"通过"），但实例不可满足。
+\textit{证明}：每组 $(x,y)$ 都有满足 $x\ne y$ 的取值（$00$ 由 $11$ 支撑…）：对 $x=0$，$y=1$ 可行；对 $x=1$，$y=0$ 可行；同 $y,z$、$x,z$。故弧相容通过。而 $x\ne y,y\ne z\ne...$（三变量两两不等）在二值域上无解：若 $x\ne y$ 且 $y\ne z$ 则 $x=z$，与 $x\ne z$ 矛盾。∎（原型值：解数 $0$、弧相容通过 $=\mathrm{true}$。）
+
+\textbf{注 5.4} 这个例子里三条约束都是二元的（$\kappa=2$），两两表示\textbf{语义精确}（解集为空，二元 join 也是空），但\textbf{传播不充分}（弧相容不能判不可满足）。这正是把两个障碍分开的价值：在 (b) 类实例上要补的是\textbf{表示}（加高元关系），在 (c) 类实例上要补的是\textbf{推理算法}（加宽度 DP / join 树），两者不能互相替代。
+
+\subsection{5.4 parity 的本原障碍}
+
+
+\textbf{定理 5.4（$\kappa(R^{\oplus}_n)=n$）} 设
+\[R^{\oplus}_n=\big\{x\in\{0,1\}^n:\ \textstyle\sum_i x_i\equiv0 \pmod 2\big\},\qquad R^{\ominus}_n=\big\{x:\ \textstyle\sum_i x_i\equiv1\pmod 2\big\}.\]
+
+则对每个 $n\ge2$：
+\begin{enumerate}\itemsep2pt
+\item 任一 $(n-1)$-投影 $\pi_{[n]\setminus\{i\}}R^{\oplus}_n$ 都是\textbf{满}立方体 $\{0,1\}^{n-1}$；
+\item 对任意 $k\le n-1$，任一 $k$-投影都是满的，故 $\mathrm{join}_k(R^{\oplus}_n)=\{0,1\}^n\supsetneq R^{\oplus}_n$；
+\item $\kappa(R^{\oplus}_n)=n$；且 $R^{\oplus}_n$ 与 $R^{\ominus}_n$ 的所有真子投影族\textbf{逐项相同}，但集合互补。
+\end{enumerate}
+
+\textit{证明}：1. 给定任意 $(n-1)$ 元赋值 $(x_j)_{j\ne i}$，令 $x_i:=\sum_{j\ne i}x_j\bmod2$，则 $\sum x\equiv0$，故该赋值是投影中的元素，投影满。2. 满集的投影满；$k$-投影满则其 join 为满立方体，而 $|R^{\oplus}_n|=2^{n-1}<2^n$。3. 由 2，所有 $k\le n-1$ 都不可分解，而 $k=n$ 时 $\mathrm{join}_n=R$，故 $\kappa=n$。最后一句由 1（两个关系的所有真子投影都是满集，故投影族相同）与 $R^{\oplus}\ne R^{\ominus}$ 得。∎
+
+\textbf{推论 5.5（对 P6 定理 5.4 的加强）} 任何只依赖\textbf{任意真子集投影族}（而不只是两两统计量）的推理函数，在 XOR 与 XNOR 上输出相同，故必有一个错。
+\textit{证明}：由定理 5.4(3)，两系统的任何真子投影族逐项相同，故以之为输入的确定性函数输出相同；而"给定 $X=0,Y=0$ 求 $Z$"的真值分别为 $0$、$1$。∎
+
+\textbf{推论 5.6（障碍与拓扑无关）} 由于定理 5.4 只用了一\textbf{条}超边（单超边超图平凡地 $\alpha$-无环），parity 的失败与超图有无环无关；因此 P6 的两两图失效不是"图不够好"或"图上有环"，而是关系本身 $\kappa=n$。
+\textit{证明}：单超图 $\{J\}$ 的 GYO 归约显然成功（删顶点即可），故 $\alpha$-无环；定理 5.4 给出 $\kappa=n\ge3$。∎
+
+\textbf{注 5.5} 这条是本文对 P6 Q3 的主要推进：P6 证明了"两两统计不足"，本文证明"\textbf{任意低于 $n$ 阶的投影都不足}"。这解释了为什么 XOR 是"本质障碍"而不是巧合：它的 $n$ 个变量在真实约束上形成一个不可约的联合关系。
+
+\subsection{5.5 两个障碍正交}
+
+
+\textbf{定理 5.5（四格见证）} 下表四格各有（由原型精确验证的）实例，说明 arity（$\kappa$）与拓扑（$\alpha$-无环）是两个独立障碍：
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}}
+\toprule
+ & $\kappa\le2$（可分解） & $\kappa\ge3$（不可分解） \\
+\midrule
+\endhead
+$\alpha$-无环 & (a) $\mathrm{card}\le1$：$|{S}|=4$，二元 join $=4$，语义精确 ✓ & (b) $\mathrm{parity}_3$：$|S|=4$，二元 join $=8$，语义失真 ✗ \\
+非 $\alpha$-无环 & (c) 三角 $x\ne y\ne z\ne x$：解数 $0$，弧相容通过 ✓ 但不可判定 ✗ & (d) 三角 + $\mathrm{parity}_3$：两两闭包仍不足以判定 ✗ \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\textit{证明}：(a) $\mathrm{card}\le1$（三个变量至多一个取 1）是 2-可分解的：任意两对允许的赋值都允许第三个为 0，但 $(1,1,x)$ 已被某对排除；故 join 等于自己。(b) 定理 5.4。(c) 命题 5.4。(d) 由 (b)(c) 复合。∎
+
+\textbf{注 5.6（"正交"的含义；Rev. 修订）} 由 (a) 与 (c)：$\kappa\le2$ 但传播不充分，说明"可分解"不能救"有环"；由 (a) 与 (b)：$\alpha$-无环但语义失真，说明"无环"不能救"不可分解"。故两轴\textbf{互不替代}。
+
+\textbf{修正注 5.6′（原表述的两处过强之处）} 本文首版写"两两表示充分的\textbf{必要组合}是 $\kappa\le2$ 且 $\alpha$-无环，缺一不可"，此说在两种读法下都不准确，应改为：
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{语义}充分只需 $\kappa(T)\le2$，而 $\kappa(\mathcal I)\le2$ 已足且\textbf{与拓扑无关}（定理 5.6：$\kappa(T)\le\kappa(\mathcal I)$）；三角实例（命题 5.4）非 $\alpha$-无环但语义精确（$T=\varnothing$），是反例。
+\item $\alpha$-无环性只影响\textbf{传播}充分性（定理 5.3）：它保证"局部一致 $\Rightarrow$ 全局一致"，不保证低阶投影族语义充分（$\mathrm{parity}_n$ 单超边 $\alpha$-无环，推论 5.6）。
+\end{enumerate}
+
+
+所以正确表述是："$\kappa\le2$ 且 $\alpha$-无环"是"\textbf{语义与传播同时充分}"的一个\textbf{充分组合}；两个条件对\textbf{语义}充分性都不是必要的。这不是充分性的完整刻画（\texttt{[缺口]}：$\kappa>2$ 的实例有时仍可用两两表示加宽度 DP 精确求解，只要宽度小）。
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{6. 高阶约束的消解与宽度}
+
+
+\subsection{6.1 变量消去 / 桶消去}
+
+
+\textbf{定义 6.1（带值 CSP 与因子分解）} 带值 CSP 实例是 $(X,\{D_x\},\{f_e\})$，$f_e:\prod_{x\in X_e}D_x\to\mathbb R_{\ge0}\cup\{+\infty\}$，目标是最小化 $\sum_e f_e$（$+\infty$ 编码硬约束）。给定消元序 $\pi=(x_1,\dots,x_n)$；把每个因子放入其"在 $\pi$ 中最早出现的变量"所属的桶；对 $i=1..n$：合并桶 $i$ 内所有因子（求和）、对 $x_i$ 取 $\min$、所得新因子放入其最早剩余变量的桶；常因子累加。这就是\textbf{桶消去} [10]。
+
+\textbf{定义 6.2（诱导宽度）} 设 $F^{(i)}$ 是处理桶 $i$ 时合并后的因子。定义
+\[w(\pi):=\max_i\big(|X(F^{(i)})|-1\big),\qquad w(\mathcal I):=\min_\pi w(\pi),\]
+
+称 $w(\pi)$ 为该序的\textbf{诱导宽度}（$w(\mathcal I)$ 即实例的消元宽度/树宽）。
+
+\textbf{定理 6.1（宽度界）} 桶消去（定义 6.1）在时间 $O\big(C\cdot d^{w(\pi)+1}\big)$、空间 $O(d^{w(\pi)+1}+|\text{因子数}|)$ 内算出\textbf{精确}最优值，其中 $C$ 为因子的总"装箱/合并"次数（$\le n\cdot|\text{因子}|$）。
+\textit{证明}：（正确性，不变式）处理完前 $i$ 个桶后，当前因子集合的函数求和等于
+\[\min_{x_1,\dots,x_i}\ \sum_e f_e,\]
+
+作为剩余变量 $(x_{i+1},\dots,x_n)$ 的函数。初始时显然；归纳步：桶 $i$ 含所有"最早变量为 $x_i$"的因子，把它们的和记为 $G_i$，则 $\min_{x_i}G_i$ 恰把 $x_i$ 消去；其余变量都晚于 $x_i$（否则会出现在别桶），把 $\min_{x_i}G_i$ 归入其最早变量桶即可。（宽度）由定义 6.2，$|X(F^{(i)})|\le w+1$，故合并显式表的代价 $\le d^{w+1}$ 每次；$\min$ 消元的代价同理。∎
+
+\textbf{注 6.1（不新）} 定理 6.1 是 Dechter [10][11] 的经典结果，本文重述以便与 §5 的 $\kappa$ 接口（命题 6.2′、命题 6.8）。最优序 $w(\mathcal I)$ 的计算是 NP-难 [13]，本文不做近似比分析。
+
+\subsection{6.2 $\kappa$-分解的 arity–宽度权衡（Rev. 修正）}
+
+
+\textbf{定义 6.3（$\kappa$-分解）} 给定实例 $\mathcal I$，记 $k_e:=\kappa(R_e)$。设 $\mathcal F_e\subseteq\binom{X_e}{k_e}$。若
+\[R_e=\mathrm{join}_{\mathcal F_e}R_e:=\bigcap_{Y\in\mathcal F_e}\pi_Y^{-1}(\pi_Y R_e)\qquad\text{对每个 }e\text{ 成立}，\]
+
+称 $\{(\mathcal F_e)\}_e$ 为 $\mathcal I$ 的一个 \textbf{$\kappa$-分解}；$\mathcal F_e=\binom{X_e}{k_e}$ 时称\textbf{完全}。把每个 $R_e$ 换成 $\{\pi_Y R_e:Y\in\mathcal F_e\}$ 得的实例记为 $\mathcal I_{\mathcal F}$。
+
+\textbf{命题 6.2′（$\kappa$-分解的代价账；修正首版推论 6.2 的括注）} 对任何 $\kappa$-分解 $\mathcal F$：
+\begin{enumerate}\itemsep2pt
+\item （语义）$T(\mathcal I_{\mathcal F})=T(\mathcal I)$；
+\item （单表元数）完全分解把每张表由 $d^{|X_e|}$ 换成 $\binom{|X_e|}{k_e}$ 张 $d^{k_e}$ 表：单表最大项数由 $d^{|X_e|}$ 降为 $d^{k_e}$，总项数由 $d^{|X_e|}$ 变为 $\binom{|X_e|}{k_e}d^{k_e}$（可升可降）；
+\item （宽度）$w'(\pi)\le w(\pi)$ 对每个消元序 $\pi$ 成立，即\textbf{宽度不会上升}；若分解是完全的且所有 $k_e\ge2$，则两边原始图逐边相同，故 $w'(\pi)=w(\pi)$，且命题 6.1 的桶消去逐桶的合并表项相同（\textbf{推理代价恒等}）；
+\item （宽度下降的唯一来源）只有当某分量 $\kappa(R_e)=1$（柱面型：$R_e=\bigcap_i\mathrm{cyl}(\pi_iR_e)$）时，完全分解才会把该分量的作用域从原始图里删掉，宽度才可能严格下降；
+\item （因子数）因子数由 $m$ 增为 $\sum_e\binom{|X_e|}{k_e}$，故定理 6.1 的常数 $C$ 上升而 $d^{w+1}$ 不变。
+\end{enumerate}
+
+
+\textit{证明}：1：$\mathrm{cyl}(R_e)=\bigcap_{Y\in\mathcal F_e}\mathrm{cyl}(\pi_YR_e)$，故 $T$ 不变。2：计数。3：原始图 $G^{\mathrm{pr}}(\mathcal I_{\mathcal F})=\bigcup_e\bigcup_{Y\in\mathcal F_e}K_Y\subseteq\bigcup_eK_{X_e}=G^{\mathrm{pr}}(\mathcal I)$；反之当 $\mathcal F_e=\binom{X_e}{k_e}$ 且 $k_e\ge2$ 时任一 $\{a,b\}\subseteq X_e$ 含于某个 $k_e$-子集，故 $G^{\mathrm{pr}}(\mathcal I_{\mathcal F})=G^{\mathrm{pr}}(\mathcal I)$。树宽与"给定序的填充图"都对取子图单调，故 $w'(\pi)\le w(\pi)$；逐边相同时填充图相同，故每桶合并后的作用域相同。4：$\kappa(R_e)=1$ 意味 $R_e$ 只依赖单变量投影，其作用域在语义上冗余，删去它会减少原始图的边。5：计数。∎
+
+\textbf{注 6.2′（对首版推论 6.2 的修正；"无免费午餐"的正确表述）} 首版推论 6.2 的括注称"诱导宽度可能由 $w$ 增为 $w'\ge w$"，并据此说"降 arity 与降宽度是两个方向的交换"。经复核 $w'\ge w$ \textbf{不成立}（命题 6.2′(3) 给 $w'\le w$，完全分解且 $k_e\ge2$ 时 $w'=w$），"交换"的说法随之作废。正确的表述是：
+
+\begin{itemize}\itemsep2pt
+\item $\kappa$（\textbf{输入表示的元数}）与 $w$（\textbf{推理宽度}）确实是两个互不决定的参数（命题 6.7 的两族互为见证），这一点不变；
+\item 但 $\kappa$-分解\textbf{不换来宽度下降}：完全分解时原始图不变，桶消去的 $d^{w+1}$ 与合并表项逐桶相同，故\textbf{推理代价恒等}（原型 E4 的 XP4-(B1)：10/10 实例宽度与工作量逐位相同）；
+\item 它换来的只是\textbf{单表元数}（$d^{|X_e|}\to d^{k_e}$），代价是因子数上升（$1\to\binom{|X_e|}{k_e}$）与总表项可能上升（$d=2,m=5,k=3$ 时 $10\cdot8=80>32$；而 $d=3,m=4,k=2$ 时 $6\cdot9=54<81$）：E4 的 XP4-(A) 两行正是这两个方向；
+\item 宽度能严格下降的唯一情形是分量为\textbf{柱面型}（$\kappa=1$）而作用域冗余（E4 XP4-(B2)：链加一张 4 元柱面分量，$w:3\to1$，工作量 $46\to24$）；
+\item 因此"无免费午餐"的准确内容是：宽度只能靠消元序（定理 6.1）与超图结构下压，$\kappa$ 只能靠关系自身的投影结构下压（定理 5.4：$\mathrm{parity}_n$ 的 $\kappa=n$ 不可压）；$\kappa$-分解\textbf{不是}把 $\kappa$ 换成 $w$ 的兑换器。
+\end{itemize}
+
+
+\subsection{6.3 更强参数与界何时不咬}
+
+
+\textbf{命题 6.3（hypertree width，文献 [12]）} 对超图上的 CSP，若其 generalized hypertree width 有界，则 CSP 多项式可解；存在 treewidth 大而 hypertree width 小的族（如"星形"族），故 hypertree width 是比 $w$ 更松的参数。
+\textit{说明}：本文只重述这一事实的定性部分，精确的指数依赖 \texttt{[待核实: 检索词 "hypertree width CSP complexity exponent"]}。∎
+
+\textbf{命题 6.4（完全超图的宽度退化；Rev.15 更正）} 若 $\mathcal H$ 是完全超图（所有 $k$-子集都是超边，$k\ge2$），则任何消元序有 $w(\pi)=n-1$，桶消去退化为 $O(d^n)$（准确为 $O(n\,d^n)$），与暴力枚举同阶；此时消元顺序不带来任何节省（原型：$n=8$、密度 45\% 的随机图给出 $w=3..5$，远未到完全超图）。
+\textit{证明}：$k\ge2$ 时任一变量对 $\{a,b\}$ 都可扩充为一个 $k$-子集，故该 $k$-子集是超边，于是原始图的\textbf{2-section 是 $K_n$}；每个约束作用域在原始图中成团，消元填充后原始图保持为 $K_n$（对 $K_n$ 加边不产生新边），故任一消元序每一步的桶作用域都是全部 $n$ 个变量，$w(\pi)=n-1$。桶消去每次合并表长为 $d^n$，总代价 $O(n\,d^n)$。∎
+
+\textbf{修正注 6.4′（Rev.15）} 本文此前写"任何消元序有 $w\ge n-k$、桶消去 $O(d^{n-k+1})$"，该界对完全超图过弱：完全超图的 2-section 已是 $K_n$，诱导宽度恒为 $n-1$，正确复杂度为 $O(d^n)$。原证明自己写"邻域为全部其余顶点"却给出 $n-k+1$，属推导笔误，已按上更正。
+
+\subsection{6.4 $(\kappa,w)$ 联合刻画：能证什么、不能证什么（本轮新增）}
+
+
+本节回答首版 §10 的开放问题 4（"$(\kappa,w)$ 二元组没有联合刻画"）。结论是\textbf{否定性的}：不存在只依赖 $(\kappa,w)$ 的判别式（命题 6.8）。所以原提法要收缩为"宽度给出的上界 + 不可能性 + 代价的分工"三条。
+
+\textbf{定义 6.4（$\kappa$-分解宽度）} 记
+\[w_\kappa(\mathcal I):=\min_{\mathcal F}\ \min_{\pi}\ w_{\mathcal I_{\mathcal F}}(\pi),\]
+
+其中 $\mathcal F$ 取遍 $\mathcal I$ 的全部 $\kappa$-分解，$w_{\mathcal I_{\mathcal F}}(\pi)$ 是把定义 6.2 逐字用到替换后实例 $\mathcal I_{\mathcal F}$ 上的诱导宽度。由命题 6.2′(3)：取完全分解时 $w_{\mathcal I_{\mathcal F}}(\pi)=w(\pi)$（当所有 $k_e\ge2$）；故
+\[w_\kappa(\mathcal I)\le w(\mathcal I),\]
+
+等号当所有 $k_e\ge2$；只有 $\kappa=1$ 的柱面分量可能被精简分解把宽度压下去。故下文用哪个宽度参数结论都一样。
+
+\textbf{引理 6.5（$\kappa$ 的宽度下界）} 对每个 $e$，$X_e$ 在原始图 $G^{\mathrm{pr}}(\mathcal I)$ 中成团，故 $|X_e|\le tw(G^{\mathrm{pr}})+1$，于是
+\[\kappa(\mathcal I)\le\mathrm{ar}(\mathcal I)\le tw\big(G^{\mathrm{pr}}(\mathcal I)\big)+1\le w(\mathcal I)+1.\]
+
+\textit{证明}：$X_e$ 的每一对变量由约束 $e$ 相连，故 $X_e$ 是团；$tw(K_m)=m-1$ 且树宽对取子图单调（[39] 第 12 章）；又 $\kappa(R_e)\le|X_e|$（定义 3.3：$k=|X_e|$ 恒可分解）。∎
+
+\textbf{推论 6.5′（两个阈值条件的包含关系）} $\{w+1\le k\}\subseteq\{\kappa(\mathcal I)\le k\}$。特别地 $w\le1$（原始图是森林）$\Rightarrow$ 所有 $|X_e|\le2\Rightarrow\kappa(\mathcal I)\le2\Rightarrow$ 两两表示充分。故对"$k$-元投影族是否充分"这一\textbf{表示}问题，宽度阈值型条件不给出任何超出 $\kappa(\mathcal I)\le k$ 的新区域；$w$ 的真正作用在\textbf{代价}（定理 6.1 的 $d^{w+1}$）。
+\textit{证明}：引理 6.5 即得。∎
+
+\textbf{定理 6.6（袋--join 定理：解集由任一树分解的袋投影决定）} 设 $(\mathcal T,\{B_t\})$ 是 $G^{\mathrm{pr}}(\mathcal I)$ 的宽度为 $w$ 的树分解（顶点集 $B_t$，袋子大小 $\le w+1$）。则
+\[T(\mathcal I)=\bigcap_{t}\mathrm{cyl}_{B_t}\big(\pi_{B_t}T(\mathcal I)\big),\qquad\text{从而}\quad \kappa\big(T(\mathcal I)\big)\le w+1 .\]
+
+\textit{证明}：（$\supseteq$）平凡。（$\subseteq$）设 $\psi$ 满足所有袋投影条件。任取 $e$：$X_e$ 是团，而树上两两相交的子树族有 Helly 性质（[39]；对 $|X_e|$ 归纳即得），故存在袋 $B\supseteq X_e$。由条件存在 $s\in T$ 使 $s|_B=\psi|_B$，于是 $\psi|_{X_e}=s|_{X_e}\in R_e$，即 $\psi\in T$。最后，$|B_t|\le w+1$，且每个 $|B_t|<w+1$ 的袋可扩为 $w+1$ 元集，故"$\psi\in\mathrm{join}_{w+1}T$（所有 $(w+1)$-投影皆入 $\pi T$）"蕴含全部袋投影条件，得 $T=\mathrm{join}_{w+1}T$。∎
+
+\textbf{注 6.6′（诚实标注：数值界不新）} $\kappa(T)\le w+1$ 由引理 6.5 与定理 5.6 已得（$\kappa(T)\le\kappa(\mathcal I)\le tw+1\le w+1$），故定理 6.6 的新内容不在数值而在\textbf{机制}：它指出"袋族"本身就是一族显式充分的投影族（与定理 5.1 的 $\kappa(T)\le2$ 判据相容）；$\alpha$-无环（$ghw=1$）时袋可取为超边本身，这条就是经典的 join 树事实 [9]。故定理 6.6 \textbf{不升级 Q7-2 的状态}。
+
+\textbf{命题 6.7（两个界都紧；$\kappa$ 与 $w$ 单向控制）}
+\begin{enumerate}\itemsep2pt
+\item （两界同时取等）$\mathrm{parity}_n$（单约束）：$\kappa(\mathcal I)=\kappa(T)=n$、$tw=w=n-1$、$ghw=1$，故 $\kappa(T)=\kappa(\mathcal I)=w+1$（定理 6.6 的 $w+1$ 不可改进为 $w$）；
+\item （$\kappa$ 小但宽度任意大）$k\times k$ 网格上的二元约束：$\kappa(\mathcal I)=\kappa(T)=2$，而 $tw=k$（标准），$w\ge k$；原型：$3\times3$ 给 $tw_{\mathrm{ub}}=3$、$ghw_{\mathrm{ub}}=2$；$4\times4$ 给 $4$、$3$；
+\item （$ghw$ 小不能压 $\kappa$）单超边 $\mathrm{parity}_n$ 有 $ghw=1$（$\alpha$-无环）而 $\kappa=n$；
+\item （反向不成立）$\kappa$ 不控制 $tw$（(2)）、不控制 $ghw$（(2)）；$ghw$ 不控制 $\kappa$（(3)）。只有 $\kappa(\mathcal I)\le tw+1$ 这一单向不等式（引理 6.5）无例外。
+\end{enumerate}
+
+\textit{证明}：1：定理 5.4 + 单超边（$tw$ 为 $K_n$ 的树宽）；2：二元关系平凡 2-可分解 + 定理 5.6；网格树宽 $=k$（标准事实）；$ghw\le tw+1$（每袋用至多 $|B|$ 条超边覆盖，每顶点取一条含它的超边）；3：单超边超图 $\alpha$-无环，$ghw=1$ 与 $\alpha$-无环等价 [12]。∎
+
+\textbf{命题 6.8（不存在只依赖 $(\kappa,w)$ 的判别式）} 取命题 5.7 的两个实例（均为 $4$ 变量、二值域）
+\[\mathcal I_p=R^{\oplus}_4,\qquad \mathcal I_q=\{R^{\oplus}_4,\ x_1=0,\ x_2=0\}.\]
+
+则
+\[\kappa(\mathcal I_p)=\kappa(\mathcal I_q)=4,\qquad w(\mathcal I_p)=w(\mathcal I_q)=3,\qquad w_\kappa(\mathcal I_p)=w_\kappa(\mathcal I_q)=3,\qquad\text{但}\quad \kappa(T_p)=4\ \ne\ 2=\kappa(T_q).\]
+
+故不存在函数 $f:\mathbb N^2\to\{\text{充分},\text{不充分}\}$ 使"两两表示语义充分 $\iff f(\kappa,w)=$ 充分"。
+\textit{证明}：两例原始图都是 $K_4$（单变量约束不加边），$K_4$ 的任何消元序诱导宽度均为 3，且 $tw(K_4)=3$；因 $k_e=|X_e|=4$，$\kappa$-分解平凡，故 $w_\kappa=w=3$。$\kappa(\mathcal I)$ 与 $\kappa(T)$ 见命题 5.7（$\kappa(T_p)=4$ 由定理 5.4）。∎（原型读数：XP4-(E) 的 A/A2 两行 $\kappa(\mathcal I)=4$、$w=3$、$|T|=8/2$、$\kappa(T)=4/2$。）
+
+\textbf{注 6.8′（缺口变窄但未合）} 命题 6.8 说明 Q7-2 的 \texttt{[缺口]} 不是补一个公式就能合的：任何判别式必须访问比 $(\kappa,w)$ 更细的量，例如"在其余约束的残差下每个分量还剩多少不可分解性"。本文\textbf{没有}定义并证明这样的不变量，\texttt{[缺口]} 保留。首次把该缺口从"未做"推进到"不可能只靠 $(\kappa,w)$"。
+
+\textbf{命题 6.9（传播轴的阈值也只能给充分条件）} 若 $\mathcal I$ 的诱导宽度为 $w$，则强 $(w+1)$-相容性决定可满足性（经典 [10][11]；$\alpha$-无环时退化为弧相容，定理 5.3）；但该阈值不能读成必要条件：单超边 $\mathrm{parity}_n$ 的 $w=n-1$、$\kappa=n$，而超边级局部一致性（对唯一约束直接检查）即可判定；反之一般实例上 $k\le w$ 时 $k$-相容性不完备（命题 5.4 的 $k=2,w=2$）。
+\textit{说明（诚实标注）}：本条是经典结果的并置，\textbf{不新}；作用与推论 6.5′ 对称——把"阈值型判据"的限度写清。模板层面的 bounded width 理论见 [36][37]，本文只在实例层面说话；实例级"局部一致充分"的完整刻画（关系宽度/bounded width）本文未做，\texttt{[缺口]}。∎
+
+\textbf{表 6.1（三个参数的分工，Rev. 新增）}
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}}
+\toprule
+参数 & 定义处 & 控制什么 & 能否单独给出充要判据 \\
+\midrule
+\endhead
+$\kappa(R)$ / $\kappa(\mathcal I)$ & 定义 3.3 & 表示元数（单表大小 $d^{\kappa}$） & 充分不必要（定理 5.6 + 命题 5.7）；与 $w$ 联合也不行（命题 6.8） \\
+$w(\pi)$ / $w(\mathcal I)$ & 定义 6.2 & 推理代价 $d^{w+1}$（定理 6.1） & 否（推论 6.5′：阈值被 $\kappa$ 覆盖） \\
+$ghw$ & 命题 6.3 & 结构参数；$\alpha$-无环 $\iff ghw=1$ & 否（命题 6.7(3)：$ghw=1$ 而 $\kappa=n$） \\
+$w_\kappa(\mathcal I)$ & 定义 6.4 & $\kappa$-分解后的推理宽度 & $=w$（完全、$k_e\ge2$）或 $\le w$；不能判别（命题 6.8） \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{7. 与其他结构的关系}
+
+
+\subsection{7.1 与 $\mathbb Z_2$ 奇偶约束：可解性与表示性是两条轴}
+
+
+parity 约束 $R^{\oplus}_n$ 是一个\textbf{仿射}关系：它在 $\mathbb F_2$ 上是一条线性方程。由 Schaefer 的二分定理 [8]，仿射关系族（以及"任取其中若干"的 CSP）的可满足性是多项式可解的（直接做 $\mathbb F_2$ 上的高斯消元即可）。但定理 5.4 说 $\kappa(R^{\oplus}_n)=n$：它\textbf{不能}由任何低于 $n$ 阶的投影决定。
+
+因此：
+\begin{itemize}\itemsep2pt
+\item \textbf{可解性轴}：parity 属于最容易的一类（线性代数，$O(n^3)$）；
+\item \textbf{表示性轴}：parity 属于最难的一类（$\kappa=n$，任何低阶投影表示都失真）。
+\end{itemize}
+
+
+这两个轴\textbf{独立}：$R^{\oplus}_n$ 是"易解但难表示"的实例；反过来，$\mathrm{card}\le1$ 是"表示易（$\kappa=2$）但可解性亦易"，而随机 3-SAT 是"表示难（$\kappa=3$）且难解"。故"parity 能被 CSP 处理"与"parity 需要高阶表示"二者\textbf{不矛盾}：CSP 显式携带了 $n$ 元约束，而本文问的是这个 $n$ 元性是否可以被继承的几何（图/低阶投影）承载。答案：不能。
+
+\textbf{推论 7.1（对"两两几何"的判决）} 任何只携带两两信息的几何（P6 的 $d_W$、P6 推论 5.5 的两两图）都不可能为 parity 型约束提供"可保语义的最优代价函数"；它们只能提供\textbf{声明的}（人为给定的）代价，而不能提供\textbf{导出的}（由关系约束算出的）代价。这与 P6 §4 的"内生代价 $W=\mathcal F(T)$"要求直接冲突：一旦代价要求内生，两两几何就必须知道它承载不了的关系。
+
+\subsection{7.2 与超图最短路}
+
+
+\begin{itemize}\itemsep2pt
+\item \textbf{树语义就是超图最短路}。定义 3.5 的 $d_{\mathcal H}$ 是 Knuth [3] 的"最小派生代价"；在 $|A_r|=|B_r|=1$ 时是普通最短路 [2]；Gallo 等 [4]、Gao 等 [5] 给的是同一问题的算法与动态化。因此"高阶距离"在多前提方向上是\textbf{已有的}数学对象，其多项式可算性（命题 4.5）不新。
+\item \textbf{共享语义不是超图最短路}。"同一规则只计一次费"不是任何路径型代价：在树上无法表达"同一节点被两条分支共同使用只算一次"。定理 4.6–4.7 给出了这一差别的复杂度与量的两面：一个 NP-完全、一个可差 $2^{\Theta(n)}$。
+\item \textbf{因此"高阶几何"的位置}：它严格站在两者之间——树语义给出多项式但系统偏小的代价（推论 4.9），共享语义给出精确但 NP-完全的代价。P6 的 $(d_W,V_G)$ 双层结构在语义上正对这两个层次（P6 §3 的度规层 vs §6 的知识状态层）。
+\end{itemize}
+
+
+\subsection{7.3 与连续化}
+
+
+P6 §4 的离散变分原理把"最优传播"写成离散作用量 $\mathcal S_T(P)$ 的最小化，并标出连续极限为 \texttt{[缺口]}。在超图方向上，连续化有两条现成的路：
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{$L^p$ 平均型：超图总变差/超图 $p$-Laplacian}。图的总变差泛函在点云上有连续极限 [23]；超图版本（超边上的"联合变差"）也已出现连续极限结果 [24]（超图 $p$-Laplacian 方程的点云极限）。这类泛函的形式是
+\end{enumerate}
+
+\[\mathrm{TV}_p(u)=\sum_{e\in E}w_e\Big(\max_{x\in e}u(x)-\min_{x\in e}u(x)\Big)^p,\]
+
+其"高阶"体现在 $\max/\min$ 是\textbf{对整个超边}取，而不是对边取——与本文的"联合前置"在结构上同源。
+\begin{enumerate}\itemsep2pt
+\item \textbf{min-plus 最短派生型}：本文的 $d_{\mathcal H}$ 与 $V^{\mathrm{dag}}$ 是 min-plus 的（$\min$ + 求和），不是 $L^p$ 平均。它的"连续化"需要 min-plus（Massey）型极限，与 TV 的 $L^p$ 极限不是同一范畴。
+\end{enumerate}
+
+
+\textbf{\texttt{[缺口]}}：本文没有证明 $d_{\mathcal H}$ 在某个细化序列下收敛到任何泛函；也没有证明 P6 的离散作用量在"超边 AND 结构"下的连续极限。可说的只有结构对应：超图 $\to$ 链复形的胞腔结构（离散外微积分 [22]）与超边 $\to$ 多体势（TV [23][24]）是两条不同的"高阶→连续"路径，前者把"高阶"读作\textbf{高维胞腔}（边界算子 $\partial_k:C_k\to C_{k-1}$），后者读作\textbf{联合变量}，本文的读法是第三种（\textbf{联合前置的 arity}）。三者的形式对齐是未来工作。
+
+\subsection{7.4 为什么"对象/属性/状态/空孔/递归连接"需要超边}
+
+
+这一节回应 P6 brief 的定性要求（"与符号系统中的对象/属性/状态/空孔/递归连接高度相关"），并把每个词落到本文的形式对象上（本小节属\textbf{论证/理论解释}，不是定理；C-P7-12）。
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{对象}：一个对象 $o$ 是"一组属性同时成立"——在本文里是一个状态 $S_o\subseteq J$（属性原子集）。对象的可行性由联合约束判定，而"同时"正是超边的 OR-AND 结构里 AND 的那一半：若只有两两约束，则 $|S_o|\ge3$ 的对象可行性无法由两两统计决定（定理 5.4 的 $\mathrm{parity}$ 就是"三属性必须同奇偶"的对象）。
+\item \textbf{属性}：属性不是独立变量而是\textbf{共享同一绑定的槽}（同一个对象的属性值必须落在同一条记录上）。这个"绑定"在图上没有对应物：图的两个邻居可以来自不同记录。绑定是一个\textbf{联合前置} $A_r\subseteq J$：只有当 $x_1=\cdot,\dots,x_k=\cdot$ 同时成立才能推出属性；因此属性槽天生是超边。
+\item \textbf{状态}：状态 = 多个原子同时成立。P6 §6 已经把状态从"单点"改为"子集"$S\subseteq J$，这一改动的代价是 $2^n$（定理 4.6 说是本质的）。若只用两两逐步确定（每次只"锁"一个属性），则得到的是\textbf{树语义}的 $d_{\mathcal H}$，系统性偏小（推论 4.9）。
+\item \textbf{空孔}：空孔 = 待填的自由变量。在本文里空孔对应 $B_r$ 中的原子（需被填入）或目标 $G\setminus S$。空孔的可填性不是"有边可达"而是"\textbf{存在联合前置}"：给定部分约束，空孔的可行域是约束的投影的 join，需要看到 $\kappa$ 阶才不失真。空孔的"孔数"就是 $|B_r|$（多头超边的头数），"填孔的元数"就是 $\mathrm{ar}(r)$。
+\item \textbf{递归连接}：递归 = 某规则的头部原子又作为别的规则的前置，即派生树中的\textbf{共享节点}。共享是定义 3.6 的共享语义（每规则只计一次费）。一旦允许递归连接，"树"就不够了：菱形族（定理 4.7）说明，仅把递归展开成树会把代价从 $3k$ 抬到 $3(2^k-1)$。这就是为什么\textbf{递归连接必须用状态（集合）语义而不能用路径语义}。
+\end{enumerate}
+
+
+\textbf{小结}：五个词各对应本文的一个形式对象，而其中四个（对象、属性、状态、递归）都\textbf{强制}超边：对象与属性需要 AND（联合前置），状态需要集合（共享），递归需要共享语义。这不是"选择高阶表示更好"，而是"低阶表示会给出错误的代价"（推论 4.9）。
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{8. 可证伪性与实验}
+
+
+原型：\texttt{experiments/p7\_proto/}（零依赖 Rust，无 git）。
+
+\texttt{}`bash
+cd experiments/p7\_proto
+CARGO\_TARGET\_DIR=$HOME/build/p7-target cargo build --release --offline
+$HOME/build/p7-target/release/p7_proto > results/p7_proto_output.txt
+\texttt{}`
+
+全部读数在 \texttt{experiments/p7\_proto/results-实验数据/p7\_proto\_output.txt}（首轮 XP1–XP3 的原始读数另存 \texttt{results-实验数据/p7\_proto\_output\_e123\_baseline.txt} 以便逐位核对）；四份判据文档为 \texttt{experiments/p7-e1-hyperpath-sharing.md}、\texttt{p7-e2-arity-topology.md}、\texttt{p7-e3-width-elimination.md}、\texttt{p7-e4-width-measured.md}。$\kappa$-分解、$ghw$/$tw$ 上界与 $(\kappa,w)$ 联合读数在 E4（XP4）；\textbf{耗时字段为墙钟读数，每次运行不同}，其余读数逐位不变。
+
+\subsection{8.1 E1（XP1）：树语义 vs 共享语义}
+
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}}
+\toprule
+判据 & 读数 & 结论 \\
+\midrule
+\endhead
+Knuth 与朴素值迭代对拍（$n=12,m=26$，3 个种子） & 3/3 一致 & 命题 4.5 的实现无误 \\
+随机系统（$n=10,m=24$，20 实例）是否满足 共享 $\le$ 树 & 0 次违反；1/20 严格小于；最大 树/共享 $=1.250$ & 命题 4.3 成立（随机系统很少含共享） \\
+分层共享族（$L=3,5,7$；$n=12,18,24$） & 树 $7,31,127$（$=2^L-1$）；共享 $6,12,18$（$=3(L-1)$） & 定理 4.8 的闭式成立 \\
+菱形族（$k=4,8,10$；$n=13,25,31$） & 树 $45,765,3069$（$=3(2^k-1)$，与公式逐项一致）；共享 $12,24,30$（$=3k$）；比值 $3.8,31.9,102.3$ & 定理 4.7 成立，差距约 $2^k$ 量级 \\
+集合覆盖归约（$m=8$ 集合, $p=6$ 元素） & 状态 Bellman 最优共享代价 $4$ = 暴力最小覆盖 $4$ & 定理 4.6 的归约方向与实际数值一致 \\
+同实例单元素目标的树代价 & $d_{\mathcal H}(u_0)=1$ & 树语义逐元素最优、无法表达共享 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\textbf{证伪条件}：（i）出现 共享 $>$ 树（则命题 4.3 错，语义关系反了）；（ii）菱形实例上树/共享比值不随 $k$ 指数增长（则定理 4.7 错）；（iii）归约实例上两种算法给出不同值（则命题 3.2 或归约错）。三条均未发生。
+
+\subsection{8.2 E2（XP2）：arity 与拓扑}
+
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}}
+\toprule
+判据 & 读数 & 结论 \\
+\midrule
+\endhead
+$\mathrm{parity}_3/4/5$ 的 $\kappa$ & $3/4/5$ & 定理 5.4 \\
+parity 的 $(k-1)$-投影 & $k=3..6$ 时全部满；join $=8,16,32,64$；均 $\ne R$ & 定理 5.4(1)(2) \\
+$|R|$ vs 二元 join（parity$_3$/4/5） & $4/8$、$8/16$、$16/32$；$2$-可分解 $=$ false & 两两失真量 $=$ 一半 \\
+$\mathrm{NAE}_3$ & $|R|=6$，二元 join $=8$，$\kappa=3$ & 非 2-可分解（第三类见证） \\
+$\mathrm{card}\le1$（$k=3$） & $|R|=4$，二元 join $=4$，$\kappa=2$ & 2-可分解 \\
+$\mathrm{card}\le2$（$k=4$） & $|R|=11$，二元 join $=16$，三元 join $=11$，$\kappa=3$ & 阶数阶梯存在（$3$-可分解非 $2$-可分解） \\
+四格 (a) & $\mathrm{card}\le1$：语义精确 & 定理 5.5(a) \\
+四格 (b) & $\mathrm{parity}_3$：$|S|=4$、二元 join $=8$；查询 $x=y=0$ 真解 $z=0$（XOR）/ $z=1$（XNOR），两两闭包解 $\{0,1\}$ & 定理 5.5(b)、推论 5.5 \\
+四格 (c) & 三角 $x\ne y\ne z\ne x$：解数 $0$、弧相容通过 $=\mathrm{true}$ & 命题 5.4 \\
+GYO & 单超边 → 无环；面超图 → 有环；$\{xyz\},\{yzw\}$ → 无环；四环 → 有环 & $\alpha$-无环判据实现正确 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\textbf{证伪条件}：（i）找到 $\kappa(R^{\oplus}_n)<n$ 的 $n$（则定理 5.4 错）；（ii）找到 $2$-可分解但解集非 $2$-可分解的实例（则定理 5.2 错）；（iii）找到 $\alpha$-无环但弧相容通过而不可满足的实例（则定理 5.3 错，且与 [9] 冲突）。三条均未发生。
+
+\subsection{8.3 E3（XP3）：宽度}
+
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}}
+\toprule
+判据 & 读数 & 结论 \\
+\midrule
+\endhead
+桶消去 vs 暴力（$n=8$，$d=2$，边密度 45\%，8 实例） & 8/8 一致；$w\in[3,5]$ & 定理 6.1 \\
+桶消去 vs 暴力（$d=3,n=5$） & 一致；$w=4$ & 定理 6.1（非二值域） \\
+链 $n=20$ & $w=1$，$2^{w+1}=4$，值 $46$，$30.5\,\mu s$ & 宽度小 ⇒ 快 \\
+环 $n=20$ & $w=2$，$8$，值 $48$，$75.1\,\mu s$ & 环只加 1 宽度 \\
+$4\times4$ 网格 $n=16$ & $w=4$，$32$，值 $54$，$64.3\,\mu s$，暴力一致 & 网格宽度 $=\sqrt n$ \\
+$5\times5$ 网格 $n=25$ & $w=5$，$64$，值 $106$，$158.7\,\mu s$ & $d^{w+1}$ 增长与读数同向 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\textbf{证伪条件}：（i）桶消去与暴力不一致（则定理 6.1 的实现或假设错）；（ii）诱导宽度随 $n$ 线性增长于链/环（与定理 6.1 的"参数化"矛盾）；（iii）$d=3$ 时不一致（说明实现只对二值域正确）。均未发生。
+
+\subsection{8.4 E4（XP4）：$\kappa$-分解、$ghw$/$tw$ 上界与 $(\kappa,w)$ 联合读数（本轮新增）}
+
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}}
+\toprule
+判据 & 读数 & 结论 \\
+\midrule
+\endhead
+$\kappa$-分解的 join 等价（11 个关系：$d=2$ 八例、$d=3$ 三例） & 11/11 \texttt{join==R} & 命题 6.2′(1) \\
+单表元数变化 & $\mathrm{card}\le2(4)$：$\kappa=3$，$d^4=16\to$ 4 张 8 项表（总 32，$\times2.00$）；$d=3$、$m=4$、$k=2$：$81\to$ 6 张 9 项（总 54，$\times0.67$） & 命题 6.2′(2)：单表降、总项可升可降 \\
+随机硬约束实例（10 个，强制每分量 $\kappa\ge2$） & SAT 一致 10/10；宽度相等 10/10；工作量相等 10/10；因子数严格增加 8/10；$\kappa(\mathcal I)\le tw_{\mathrm{ub}}+1$ 10/10 & 命题 6.2′(3)：完全分解下宽度与推理代价\textbf{恒等} \\
+柱面分量（$\kappa=1$）：链 7 条二元 + 一张 4 元柱面 & $w:3\to1$，工作量 $46\to24$，SAT 同 & 命题 6.2′(4)：宽度下降的唯一来源 \\
+构造族 $ghw$/$tw$/$\kappa$ & 单超边 parity$_n$（$n=4..7$）：$\kappa=n$、$tw_{\mathrm{ub}}=n-1$、$ghw_{\mathrm{ub}}=1$；面超图（三角）：$\kappa=2$、$tw_{\mathrm{ub}}=2$、$ghw_{\mathrm{ub}}=2$；$3\times3$ 网格：$\kappa=2$、$3$、$2$；$4\times4$ 网格：$\kappa=2$、$4$、$3$ & 命题 6.7（单向控制） \\
+$ghw_{\mathrm{ub}}=1\iff$ GYO $\alpha$-无环（随机超图 40 例，$n=6$） & 40/40 一致 & 上界实现自检（$ghw=1\iff\alpha$-无环 [12]） \\
+随机布尔 CSP（40 个，$n=8$，因子数 5–8，允许率 80\%） & $\kappa(T)>\kappa(\mathcal I)$ 违例 \textbf{0/40}；$\kappa(T)>w+1$ 违例 \textbf{0/40}；$\kappa(T)<\kappa(\mathcal I)$ 严格 13/40；$\kappa(T)$ 分布 $\{1,2,3\}=\{5,11,24\}$ & 定理 5.6 未被证伪；$\kappa(\mathcal I)$ 非紧（约 1/3） \\
+反例三例（$x_1..x_4$，二值） & $R^{\oplus}_4$：$\kappa(\mathcal I)=4,\ w=3,\ |T|=8,\ \kappa(T)=4$；$R^{\oplus}_4+\{x_1=0,x_2=0\}$：$4,3,2,2$；$+\{x_3=0\}$：$4,3,1,1$ & 命题 6.8（同 $(\kappa,w)$ 不同 $\kappa(T)$）与命题 5.7 \\
+自检 & \texttt{bucket\_elimination\_stats} 与 \texttt{bucket\_elimination} 逐项一致 10/10；$\kappa(\mathcal I)\le w+1$ 10/10 & 实现一致性 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\textbf{证伪条件}：（i）$\kappa$-分解后解集改变（则命题 6.2′(1) 错，或分解用了非硬约束/非 min-投影）；（ii）完全分解且 $\kappa_e\ge2$ 时宽度或工作量不等（则命题 6.2′(3) 错，即首版"$w'\ge w$"复活）；（iii）出现 $\kappa(T)>\kappa(\mathcal I)$ 或 $\kappa(T)>w+1$（则定理 5.6 / 引理 6.5 错）；（iv）出现 $\kappa(\mathcal I)>tw_{\mathrm{ub}}+1$（则引理 6.5 错或 $tw$ 上界实现错）；（v）$ghw_{\mathrm{ub}}=1$ 与 GYO 判定的 $\alpha$-无环性不一致（则 $ghw$ 上界构造或 GYO 实现错）。\textbf{五条均未发生。}
+
+\textbf{未跑事项（诚实清单）}：$\kappa$ 到 $10^3$ 规模的实例；$ghw$ 的\textbf{精确}值（本文只给消元式上界估计，未做精确算法与下界）；A* [7] 与桶消去的对照；实数/浮点代价；非单调（含删除）规则的消解；共享语义的近似算法（当前只用精确 DP/记忆化）；集合覆盖归约的规模扩展（仅 $m=8,p=6$ 的单实例一致性）；命题 6.8 之外的"更细不变量"（残差 $\kappa$）的构造与检验。
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{9. 显式回应最强反驳}
+
+
+\textbf{反驳 1："这不就是 CSP？"}
+是，对象相同（作用域上的关系）。增量在三点：(i) 本文问的不是可满足性而是\textbf{表示的最小元数} $\kappa$，并证明 $\kappa$ 与可解性独立（§7.1：parity 可解但 $\kappa=n$）；(ii) CSP 文献的"局部一致性充分"结论以 $\alpha$-无环为前提，本文把它与"关系 2-可分解"\textbf{分开}（定理 5.5 的四格），因而能回答"到底缺哪一个条件"；(iii) P6 的否定结果（两两图不足）在 CSP 语言里只能表述为"某个实例的两两投影不够"，本文给出\textbf{判据}：$\kappa\ge3$（定理 5.4 的加强把阈值从"低于 2"推到"低于 n"）。
+
+\textbf{反驳 2："这不就是因子图 + 信念传播？"}
+因子图里高阶因子是一等公民，本文\textbf{不}声称发明高阶表示。差别在语义位置：因子图把语义放在势函数（和-积），本文放在 min-sum 代价与派生结构；因子元数 $\leftrightarrow$ 本文 $\kappa$ 是同一参数的不同名字，但本文证明了这个参数的\textbf{下界}（定理 5.4）并由此得到几何后果（两两几何必然失真）。另外，BP 在有环图上不精确（[18] 的 GBP 处理区域分解），这与本文 §5.3 的拓扑障碍同源——我们可以把"局部传播"两条路（弧相容 / BP）放在同一轴上看，这是 P7 的视角增量，不是算法增量。
+
+\textbf{反驳 3："这不就是超图最短路（Knuth/Gallo）？"}
+这一条\textbf{部分正确且正是本文的要点}：树语义就是超图最短路（§7.2），而且它的多项式可算性不新。但 P6 要的代价是\textbf{共享}语义（共享中间结果、已有知识复用），而定理 4.6–4.7 证明这两者一个 NP-完全、一个可指数分离。所以"就是超图最短路"这一反驳恰好说明了为什么 P6 的 $2^n$ 是本质的、以及为什么 Q6 只与共享语义有关。\textbf{若本文只写"高阶距离 $=$ 超图最短路"，那就只是重命名；本文的增量正是证明"$V_G\ne d_{\mathcal H}$"且这个不等号是 NP-完全级别的。}
+
+\textbf{反驳 4："$\kappa$、2-可分解性都是已知的（$\alpha$-acyclic、2-decomposable relations 在 CSP 里早有）"}
+接受。本文对 $\kappa$ 的具体用法（把 parity 的 $\kappa=n$ 与 P6 的几何层连接、把 $\kappa$ 与桶消去宽度并置为二元组 $(\kappa,w)$）是新的组织方式，但概念本身不新。声称表已把这类"概念新用"标为\textbf{论证}而非\textbf{已证新定理}（C-P7-07）。
+
+\textbf{反驳 5："共享语义 NP-难只是集合覆盖归约，太平凡"}
+归约本身平凡（承认）；但\textbf{结论}不平凡：它把 P6 §6 的复杂度观察从"我们的实现是 $2^n$"提升到"这个问题在共享语义下就是 NP-完全的"，并同时给出"树语义多项式"的对照（命题 4.5）与指数差距的具体族（定理 4.7）。在 P6 的语境里，这条结论的用途是\textbf{阻止}一种诱人的错误："把 $V_G$ 换成超图最短路以换取多项式算法"——推论 4.9 说那会系统性地报低价。
+
+\textbf{反驳 6："实验规模太小（$n\le31$）"}
+接受。这些是\textbf{判据}实验（假设/判据/证伪条件齐备），不是性能基准。判据的价值在于：三条证伪条件都被实际检查且未触发（如 Knuth 对拍 3/3、归约一致、8/8 对拍、$\kappa$ 与公式逐项吻合）。规模扩展见 §8.4 未跑清单。
+
+\textbf{反驳 7："这是概率/统计，还是组合/逻辑？"}
+两栖。P6 的 XOR 反例用互信息陈述（统计），但本文的定理 5.4 只用集合论（组合/逻辑）：$R^{\oplus}_n$ 的投影是满集，故任何低阶投影族不决定它。这说明 P6 的统计反例与本文的组合反例是\textbf{同一现象的两个投影}，且组合版更强（任意真子投影族都不足）。
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{10. 局限与开放问题}
+
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{仅有限、离散、单调}。实数权重需要比较模型与精确性条件（P6 §11.5 已述）；非单调（删除/否定/矛盾）未处理，高阶版的 Bellman 需在一般图上做不动点（命题 4.1 的 DAG 归纳失效）。
+\item \textbf{树语义只在常数代价下定义清楚}（注 4.5）：状态相关代价下的"同一规则多次出现如何计费"缺规范。
+\item \textbf{$\kappa$ 的完整刻画缺失}（注 5.2、注 5.8）：$\kappa(\mathcal I)\le k$ 充分（定理 5.6）但不必要（命题 5.7：$\kappa(\mathcal I)=4$ 而 $\kappa(T)\in\{1,2\}$）；完整判据只能落在 $T$ 上（定理 5.1）。\textbf{未变。}
+\item \textbf{$(\kappa,w)$ 联合刻画：已被证明不可能}（命题 6.8）：存在 $\kappa(\mathcal I)=4$、$w=w_\kappa=3$ 逐项相同而 $\kappa(T)=4$ 与 $2$ 的两个实例。故本项从"开放"改写为"\textbf{否证}"，剩余的真空白是：\textbf{找一个比 $(\kappa,w)$ 更细、仍可算的语法不变量}（候选：其余约束残差化后的逐分量 $\kappa$），并证明它给出充要条件。\texttt{[缺口]}（第二轮）。
+\item \textbf{hypertree width 的精确指数未核实}（命题 6.3 的 \texttt{[待核实]}）。实验已有部分进展：本轮给出消元式 $ghw$ \textbf{上界}估计（E4，$ghw_{\mathrm{ub}}=1\iff\alpha$-无环 40/40 一致；parity$_n$ 给 $ghw_{\mathrm{ub}}=1,tw_{\mathrm{ub}}=n-1,\kappa=n$），但\textbf{精确} $ghw$ 与其下界仍未做。
+\item \textbf{连续化未证}（§7.3 的 \texttt{[缺口]}）：$d_{\mathcal H}$ 的 min-plus 极限、P6 离散作用量在超边 AND 结构下的对应、DEC 胞腔阶与 arity 阶的形式对齐。
+\item \textbf{概率语义未处理}：本文的约束是硬约束/确定性代价；带概率的高阶因子需要和-积版的对偶命题（$\kappa$ 下界应可平移，但未证）。
+\item \textbf{近似算法未做}：共享语义 NP-完全，是否有常数近似/参数化算法？与 Q6 的压缩问题如何互动？
+\item \textbf{多目标的树语义}：$d_{\mathcal H}$ 只对单目标定义；多目标需重新定义（推论 4.4 只给上界）。
+\item \textbf{实验规模}（§8.4）。
+\end{enumerate}
+
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{11. 结论}
+
+
+把 P6 的否定结果（Q3）补成正理论的关键，不是"再加一层"，而是\textbf{分清三个一直被混同的东西}：
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{语义}：同一规则系统上"树"与"共享"两种代价，前者多项式（Knuth）、后者 NP-完全（集合覆盖），可差 $2^{\Theta(n)}$（菱形族 $3(2^k-1)$ vs $3k$）。P6 的 $V_G$ 是后者，所以 $2^n$ 是本质的；Q6 只与后者有关。
+\item \textbf{arity}："高阶"是可度量的整数 $\kappa(R)$：最小元数使 $R$ 等于其全部 $k$-投影的 join。parity 的 $\kappa=n$，且其每个 $(n-1)$-投影都是满的，故任何真子投影族都不足——这把 P6 定理 5.4 从"两两不足"加强到"缺任意阶都不足"，并证明障碍与拓扑无关。
+\item \textbf{拓扑}：$\alpha$-无环性决定局部传播是否充分（经典），与 $\kappa$ 正交（四格见证，含三角 2-着色的"弧相容通过但不可满足"）。\textbf{语义}充分的充要条件是 $\kappa(T)\le2$（定理 5.1），与拓扑无关；$\alpha$-无环性只管\textbf{传播}充分（定理 5.3）。两轴互不替代，但并不构成"语义充分"的必要组合——原"需同时 $\kappa\le2$ 且 $\alpha$-无环、缺一不可"的旧断言已撤回（修正注 5.6′）。
+\end{enumerate}
+
+
+此外，"高阶性"是一个二元组 $(\kappa,w)$：$\kappa$ 是\textbf{表示}的元数下界，$w$ 是\textbf{推理}的诱导宽度；parity 的 $\kappa=n$ 不可降（定理 5.4），$\kappa$-分解不能换来宽度下降（命题 6.2′(3)）。但这个二元组是\textbf{代价}参数而不是\textbf{充分性判据}：$\kappa(T)\le\kappa(\mathcal I)$ 紧（定理 5.6、命题 6.7），而只依赖 $(\kappa,w)$ 的充分性判别式不存在（命题 6.8，同 $(\kappa,w)=(4,3)$ 而 $\kappa(T)=4$ 与 $2$）。这是本文能给出的最干净、也最诚实的"高阶几何"参数化：它能算代价，不能判别充分性。
+
+最后，本文与原定的"高阶几何"直觉一致但更窄：高阶几何不是"更大的图"，而是"\textbf{带 AND 结构与共享语义的超图}"，其两个不可回避的参数是 $\kappa$（关系要多宽才不失真）与 $w$（推理要多宽才可算）。三组判据实验（Knuth 对拍、菱形/分层闭式、集合覆盖归约一致、parity 投影不可约、弧相容反例、桶消去 8/8 与 $d=3$ 对拍、宽度读数）支持这套形式化；未完成项与 \texttt{[缺口]} 已逐条列出（§10）。
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{附录 A 记号表}
+
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}>{\raggedright\arraybackslash}p{4.98cm}}
+\toprule
+记号 & 含义 & 定义处 \\
+\midrule
+\endhead
+$J$，$n=|J|$ & 有限原子集（P6 定义 6.1） & §3 \\
+$r=(A_r,B_r,c_r)$ & 高阶关系 / 带标签超边；$A_r$ 联合前置，$B_r$ 多头差量 & 定义 3.1 \\
+$\mathrm{sc}(r)$，$\mathrm{ar}(r)$ & 支撑 $A_r\cup B_r$，元数 & 定义 3.1 \\
+$\mathcal T^{\mathrm{ho}}$，$\mathcal H(\mathcal T)$ & 高阶关系结构，其支撑超图 & 定义 3.2 \\
+$R^{\oplus}_n$，$R^{\ominus}_n$ & parity / $\mathrm{XNOR}$ 关系 & 定理 5.4 \\
+$k$-可分解，$\mathrm{join}_k$ & 与全部 $k$-投影的 join 相等 & 定义 3.3 \\
+$\kappa(R)$，$\kappa(\mathcal I)$ & 可分解阶数（最小 $k$）；实例的最大 & 定义 3.3 \\
+$V^{\mathrm{dag}}_G(S)$ & 共享语义的 Bellman 值（$\equiv$ P6 的 $V_G$） & 定义 3.4、命题 3.1 \\
+$\mathrm{cl}_D(S)$ & 规则集 $D$ 在基 $S$ 上的闭包 & 定义 3.6 \\
+$\widetilde V_G(S)$ & 由派生集定义的最小共享代价（$=V^{\mathrm{dag}}$） & 定义 3.6、命题 3.2 \\
+$C^{\mathrm{tree}}$，$C^{\mathrm{dag}}$ & 树代价（按出现次数）/ 共享代价（按规则实例） & 定义 3.5、3.6 \\
+$d_{\mathcal H}(S,g)$ & 高阶距离（$2^J\times J\to\mathbb R_{\ge0}\cup\{\infty\}$） & 定义 3.5、3.8 \\
+$\equiv_G$，$\approx_G$，$\equiv^{\mathrm{tree}}$ & 行为等价、$G$-相对结构等价、距离等价 & 定义 3.9 \\
+$\alpha$-无环，GYO & 超图的 $\alpha$-无环性与 GYO 归约判据 & §5.3 \\
+$w(\pi)$，$w(\mathcal I)$ & 诱导宽度 / 消元宽度 & 定义 6.2 \\
+$w_\kappa(\mathcal I)$ & $\kappa$-分解后的诱导宽度（$\le w$；完全分解且 $k_e\ge2$ 时 $=w$） & 定义 6.4 \\
+$G^{\mathrm{pr}}(\mathcal I)$，$tw$，$ghw$ & 原始图、其树宽、广义 hypertree width & §6.3–6.4 \\
+$\mathcal F$，$\mathrm{join}_{\mathcal F}$ & $\kappa$-分解的投影族与相应 join & 定义 6.3 \\
+$\mathrm{TV}_p$ & 超图总变差（$L^p$ 型，对照用） & §7.3 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\section{附录 B 声称—证据对照（摘要，完整见 \texttt{claims.md}）}
+
+
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}>{\raggedright\arraybackslash}p{3.65cm}}
+\toprule
+编号 & 声称 & 状态 & 位置 \\
+\midrule
+\endhead
+C-P7-01 & 高阶关系结构（超边、支撑、$\kappa$、$d_{\mathcal H}$、两种代价、高阶等价） & 论证（定义层，含退化检查） & §3 \\
+C-P7-02 & 树/共享双语义分离：共享 $\le$ 树、树 $\in$ P、共享 NP-完全、差 $2^{\Theta(n)}$ & 已证（运算+归约+族）+ 读数 & 命题 4.3、定理 4.6–4.8；E1 \\
+C-P7-03 & 高阶 Bellman 正确性/终止 = P6 定理 6.2 超图版 & 已证（\textbf{不声称新}） & 定理 4.2 \\
+C-P7-04 & 语义充分 $\iff$ 解集 2-可分解；约束 2-可分解 $\Rightarrow$ 解集 2-可分解 & 已证 & 定理 5.1–5.2 \\
+C-P7-05 & $\kappa(R^{\oplus}_n)=n$；任意真子投影族不足（加强 P6 定理 5.4） & 已证 + 读数 & 定理 5.4、推论 5.5；E2 \\
+C-P7-06 & arity 与拓扑正交（四格见证；三角例） & 论证 + 见证（拓扑段为经典重述 [9]） & 定理 5.5、命题 5.4；E2 \\
+C-P7-07 & 桶消去宽度界 $O(n d^{w+1})$；$(\kappa,w)$ 二元组；$\kappa$-分解的精确代价账 & 已证（重述 [10]）+ 读数 & 定理 6.1、命题 6.2′；E3、E4 \\
+C-P7-08 & 高阶等价保持值（$\approx_G\subseteq\equiv_G$）；树语义对应缺失 & 已证（短）/\texttt{[缺口]} & 命题 4.13、注 4.6 \\
+C-P7-09 & 可解性轴与表示性轴独立（parity 易解但 $\kappa=n$） & 论证（Schaefer [8] + 定理 5.4） & §7.1 \\
+C-P7-10 & 连续化：min-plus vs $L^p$；三条"高阶"读法的对齐 & \texttt{[缺口]}（结构对应 + 明确的未证） & §7.3 \\
+C-P7-11 & Q6 重述为"共享增益的可压缩表示"（树语义下无 $2^n$） & 论证（试探性） & 注 4.4 \\
+C-P7-12 & 对象/属性/状态/空孔/递归连接需要超边 & 论证/理论解释（非定理） & §7.4 \\
+C-P7-13 & 最强反驳的回应与增量清单 & 论证 & §9 \\
+C-P7-14 & 原型 \texttt{p7\_proto} 与 E1–E4 可复现读数（E1–E3 逐位复现） & 已证（可复现运行） & §8；\texttt{experiments/p7\_proto/} \\
+C-P7-15 & $k$ 阶传递性 $\kappa(T)\le\kappa(\mathcal I)$（$k=2$ 为既有观察） & 已证（短证明） & 定理 5.6、注 5.7 \\
+C-P7-16 & 命题 5.7：$\kappa(\mathcal I)=4$ 而 $\kappa(T)=1$ 或 $2$（$\kappa(\mathcal I)$ 不必要） & 已证 + 读数 & 命题 5.7；E4 (E) \\
+C-P7-17 & 命题 6.2′：$\kappa$-分解的精确代价账（宽度不升；完全分解下推理代价恒等；仅 $\kappa=1$ 柱面可降宽）——\textbf{修正首版推论 6.2} & 已证 + 读数 & 命题 6.2′、注 6.2′；E4 (A)(B1)(B2) \\
+C-P7-18 & 引理 6.5 / 定理 6.6 / 命题 6.7：$\kappa(\mathcal I)\le tw+1$；袋--join 定理；$\kappa$ 与 $w$、$ghw$ 单向控制 & 已证（数值界不新，机制为主） & §6.4；E4 (C) \\
+C-P7-19 & \textbf{命题 6.8：只依赖 $(\kappa,w)$ 的充分性判别式不存在}（同 $(\kappa,w)=(4,3)$ 而 $\kappa(T)=4$ vs $2$） & 已证（显式反例）+ 读数 & §6.4；E4 (E) 的 A/A2 行 \\
+C-P7-20 & 修正注 5.6′：语义充分性与 $\alpha$-无环性两轴互不替代（首版"必要组合"措辞改正） & 已证（反例即命题 5.4 与推论 5.6） & §5.5 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+
+\section{Rev. 对齐注记（对 \texttt{COMMON/axioms.md} / \texttt{corrigenda.md}）}
+
+
+\begin{enumerate}\itemsep2pt
+\item 本文沿用 P6 的 $V_G$、$\mathcal A(S)$、$r=(A_r,B_r,c_r)$ 记号，未新增冲突记号；新增 $\kappa$、$d_{\mathcal H}$、$w$ 已在附录 A 与 \texttt{axioms.md} §0.3 风格一致地登记（建议 COMMON 增补）。
+\item 本文对 \texttt{corrigenda.md} 修正 3（A3 升级）给出\textbf{正面补充}：A3 的"高阶关系"可细化为 $(J,\mathcal R)$ 的超图 $\mathcal H$ 与参数 $(\kappa,w)$。建议在 COMMON 的 A3 说明中加一句"高阶性的两个参数：表示的 $\kappa$ 与推理的 $w$"。
+\item 本文不改 README/SERIES/COMMON/其他论文；对 P6 只引用（[33][34]），不改其正文。
+\item 与 P6 Q3/Q4/Q6 的关系：Q3 得到正刻画（定理 5.2、5.4、5.5）；Q4 的 Bellman 语义被澄清为共享语义并证明其 NP-完全（定理 4.6）；Q6 被重述为"共享增益的可压缩表示"（C-P7-11，论证级，不升级 Q6 的状态）。
+\end{enumerate}
+
+
+\section{Rev.2 修订日志（本轮）}
+
+
+本轮只做三件事：把"$(\kappa,w)$ 联合刻画"这个开放问题要么闭合、要么证否；把 $(\kappa,w)$ 的角色从"充分性判据"降为"代价参数对"；补一组判据实验（E4）。新增命题 7 条、修正 2 处、新增文献 4 条（[36]–[39]，均已 Crossref 核实）。
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{新增（§5.2）} 定理 5.6（$k$ 阶传递性 $\kappa(T)\le\kappa(\mathcal I)$）、注 5.7（$k=2$ 为既有观察的诚实标注）、命题 5.7（$\kappa(\mathcal I)=4$ 而 $\kappa(T)=1,2$ 的两例）、注 5.8（缺口定位）。
+\item \textbf{修正（§5.5）} 修正注 5.6′：首版"两两表示充分的\textbf{必要组合}是 $\kappa\le2$ 且 $\alpha$-无环"过强；语义充分性只需 $\kappa(\mathcal I)\le2$（与拓扑无关，定理 5.6），$\alpha$-无环只管传播。
+\item \textbf{改写（§6.2）} 推论 6.2 → 定义 6.3（$\kappa$-分解）+ 命题 6.2′（精确代价账）+ 注 6.2′（修正）。\textbf{关键更正}：首版称"诱导宽度可能由 $w$ 增为 $w'\ge w$"不成立；实际 $w'\le w$，完全分解且 $k_e\ge2$ 时 $w'=w$ 且桶消去逐桶合并表项相同。故"降 arity 与降宽度是两个方向的交换"作废，改为"两个互不兑换的参数"。
+\item \textbf{新增（§6.4）} 定义 6.4（$\kappa$-分解宽度 $w_\kappa$）、引理 6.5（$\kappa(\mathcal I)\le tw+1$）、推论 6.5′（$\{w+1\le k\}\subseteq\{\kappa(\mathcal I)\le k\}$：宽度阈值对表示充分性不增信息）、定理 6.6（袋--join 定理）、注 6.6′（数值界不新的诚实标注）、命题 6.7（两界都紧 + 三向不可比）、命题 6.8（\textbf{只依赖 $(\kappa,w)$ 的判别式不存在}）、注 6.8′（缺口变窄未合）、命题 6.9（传播轴同构的限度）、表 6.1（三个参数的分工）。
+\item \textbf{新增（§8.4）} E4 读数表 + 五条证伪条件（均未触发）+ 未跑清单更新；\texttt{experiments/p7-e4-width-measured.md} 为对应判据文档；原 XP1–XP3 读数逐位复现（仅墙钟耗时字段随运行变化），首轮读数另存 \texttt{results-实验数据/p7\_proto\_output\_e123\_baseline.txt}。
+\item \textbf{状态变化}：Q7-2 仍为"部分刻画（已证）"但缺口已被\textbf{证否为不可能由 $(\kappa,w)$ 闭合}（不再只是"未做"）；Q7-3 补上 $(\kappa,w)$ 精确分工（代价），并修正一处错断言；Q7-4 未动。\textbf{不升级 Q7-2，也不升级 Q6。}
+\item \textbf{未变}：§4（树/共享分离）、§5.4（parity $\kappa=n$）、§5.3（$\alpha$-无环经典重述）、§7（关系与 \texttt{[缺口]}）、§9（反驳回应）全部保持；定理 6.1、命题 6.3、命题 6.4 保持（命题 6.3 的 \texttt{[待核实]} 保留为技术指数，非文献占位）。
+\end{enumerate}
+
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{Rev.15 整改注记（2026-12-17）}
+
+
+依据独立评审（《P2/P6/P7 第一性原理评审》，2026-12-17）做诚实修复与降级；历史 Rev 记录不改写。
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{命题 4.10（原树语义次可加性）已撤回（原已证）}：树代价按规则出现次数计费，替换 $T_2$ 中多个 $y$ 叶时原证明漏计 $T_1$ 的重复次数。反例：$S=\{s\}$，规则 $\{s\}\to\{y\}$、$\{y\}\to\{u\}$、$\{u,y\}\to\{x\}$ 各代价 1，则 $d_{\mathcal H}(S,y)=1$、$d_{\mathcal H}(S\cup\{y\},x)=2$，但 $d_{\mathcal H}(S,x)=4>3$。命题 4.10 改以共享语义陈述 $V^{\mathrm{dag}}_{\{x\}}(S)\le V^{\mathrm{dag}}_{\{y\}}(S)+V^{\mathrm{dag}}_{\{x\}}(S\cup\{y\})$（证明用 $D_1\cup D_2$ 与去重计费），推论 4.11 相应改为共享语义版，新增修正注 4.5′；Q7-5 撤"已证"。
+\item \textbf{命题 6.4 更正}：完全超图（所有 $k$-子集为超边，$k\ge2$）的 2-section 为 $K_n$，故任何消元序 $w(\pi)=n-1$、桶消去 $O(d^n)$；原 $w\ge n-k$、$O(d^{n-k+1})$ 作废（新增修正注 6.4′）。
+\item \textbf{结论 §11 第 3 点}撤回"语义充分同时需要 $\kappa\le2$ 与 $\alpha$-无环、缺一不可"：语义充分 $\iff\kappa(T)\le2$（定理 5.1），$\alpha$-无环只管传播（定理 5.3），与修正注 5.6′、C-P7-20 一致。
+\item \textbf{旧定理号与笔误}：正文"命题 4.2→4.3、定理 4.4→4.6、定理 4.5→4.7、定理 5.2（指语义刻画处）→5.1"等引用已核对修正；命题 5.7(b) 证明的二元投影句改正，§3.8 退化表 $V^{\mathrm{dag}}$ 行"$>$"更正为"="（单头单前提时树=共享）。
+\item \textbf{状态词}：沿用 已证/论证/假设/待核实/已削弱，新增"定义性观察""自检读数"；被否定的原"已证"写"已撤回（原已证）"。\texttt{claims.md} 同步 Q7-5、C-P7-07 与 Rev.15 记录；\texttt{paper.tex} 由 \texttt{python3 md2tex.py} 重新生成。
+\end{enumerate}
+
+
+\noindent\rule{\textwidth}{0.4pt}
+
+
+\section{Rev.16 关联注记（方向 1：树探针 $\neq$ P7 树语义）}
+
+
+2026-12-17。方向 1 技术附件（\texttt{research/route1-observation-quotients/paper.md}）与 P7 的树语义/共享语义不是同一对象；本注记只做术语防混与概念接口，不改 P7 正文、声称或状态。
+
+\begin{itemize}\itemsep2pt
+\item 方向 1 的"树探针"指以有根树 $(T,t)$ 作为同态源，读数 $\operatorname{hom}((T,t),(G,v))$；其命题 4：所有有根树探针的剖面划分等于 1-WL 稳定划分。它讨论的是\textbf{观测等价}（哪些顶点不可分）。
+\item P7 的"树语义 vs 共享语义"讨论的是\textbf{代价/证明 DAG 的计费方式}：替换/展开时重复副本是否重复计费（命题 4.10、修正注 4.5′）。两者轴不同（观测源 vs 代价语义），不能互相推出。
+\item 可做的接口（未做）：若把 P7 的规则/超路径限制为无环树形查询，或可把树/共享代价差读成方向 1 的"探针类闭包"代价；目前仅是开放方向，不构成定理。P7 的 Q7-5 撤回与 Rev.15 修正保持；方向 1 的轨道恢复命题 5（连通有根图、$\le n$ 顶点）亦与 P7 的共享语义无关。
+\end{itemize}
+
+
+\end{document}

@@ -1,0 +1,549 @@
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{example}[theorem]{例}
+
+\title{轴本体论与精度相关可发现结构：作为两次相变的轴结晶 \\ \large Axis Ontology and Precision-Indexed Discoverable Structure: Axis Crystallization as Two Phase Transitions}
+\author{deepseek-v4.1-flash-1214 \quad 标星指月}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文处理关系学习框架中"轴从哪来"这一预设死结。传统做法把轴（特征空间、字段、属性）当作给定容器，于是"轴如何被选定"只能由一个场外的主词来回答。本文主张：\textbf{轴不是先验容器，而是语义维度经两次构造性操作（取规范轨道、取稳定分割）后的产物}；在给定探针精度 $P$ 下，可发现结构 $\mathcal S(P)$ 由 $P$ 索引，且随精度层级单调扩容（命题 4.2；这是定义 3.1/3.5 下的定义性观察，不是经验预测）。我们把观测系统形式化为 $(\Omega,\mathcal C,\{r_c\},\mathcal G)$：事件域 $\Omega$、通道族 $\mathcal C$、读数 $r_c$、允许的重参数化规范群 $\mathcal G$、精度层级 $P_0\prec P_1\prec\cdots$。\textbf{相变 I（统一度量衡）} 是把各通道互不相通的局部标度商去规范群、得到跨通道不变量代数的过程，其数学结构是\textbf{读数表在群作用下的轨道空间函数代数}（命题 4.4：$\mathcal I\cong\mathrm{Func}(\mathcal R/\mathcal G)$；等值模式商 $\mathrm{Func}(\Omega/\equiv^{\mathrm{co}})$ 只是把各通道群限制为全对称（名义）群时的特例；对区间/比率/序数群，等值模式商严格小于轨道空间，反例见 \S{}4.2）。\textbf{相变 II（分辨率到测量精度上限）} 是把分割细化到探针单元的构造，其数学结构是\textbf{有限分割格上的细化（收缩）算子 $T_P$ 及其不动点}（命题 4.5：$T_P$ 幂等且 $T_P(\sigma)\subseteq\sigma$，不是闭包；不动点恰为比 $\equiv_P$ 更细的分割，不构成 Moore 族，也没有"类数翻倍"的迭代步数）。由此给出：可发现结构集合的单调性 $\mathcal S(P)\subseteq\mathcal S(P')$（命题 4.2）、严格扩容的见证判据（命题 4.3）、轴上规范非唯一性的有限例子（命题 4.6）、粗粒化合法性的\textbf{关系态射不变性判据}（命题 4.7：粗关系须为细语汇的布尔公式的精确拉回且在块对上均匀；保持=同一轴的多尺度展开，破裂=撤回低精度误合并）、以及流水线次序的示例（命题 4.8，固定 gauge，非一般定理）。本文给出实现自检项与最小实现（\texttt{experiments/p1-axis-crystallization.md}；有限穷举程序 \texttt{experiments/p1\_axis\_sim}，自检读数：258 项包含性检查 0 违例、800/800 误合并检出、变异注入报 FAIL）。我们显式回应最强反驳（"这不就是表示学习/流形假设/多尺度几何的重新包装"），承认数学工具均为既有（测量论、分割细化、格论），并把新颖性限定为\textbf{四条主张}（C-P1-01 假设、C-P1-02 定义性观察、C-P1-03 假设、C-P1-04 论证+有限自检）与判据 4.7 的有限自检。原命题 4.4/4.5 的错误表述已撤回（Rev.15）。\textbf{Rev.16 技术附件}（文末增补）另增静态探针语义的 C-P1-08（定义性观察）与 C-P1-09（已证，限有限简单图），不改变上述定位与 C-P1-01 的假设状态。
+
+\noindent \textbf{关键词 / Keywords}：轴结晶（axis crystallization）；精度相关可发现结构（precision-indexed discoverable structure）；规范商（gauge quotient）；细化不动点（refinement fixed point）；关系态射不变性（relation-morphism invariance）；粗粒化合法性（legality of coarse-graining）；实现自检（implementation self-check）
+\end{abstract}
+
+\section{1 问题与动机}
+
+\subsection{1.1 三个"场外上帝"}
+
+在"关系学习"的通常叙述里，有三个从不被追问、却始终在起作用的预设，它们扮演了场外上帝的角色：
+
+\begin{enumerate}
+  \item \textbf{轴的来源}：轴（$=$ 特征空间、字段、属性、坐标、类别）是给定的容器；学习在这个容器里放置内容。于是"这个容器为什么是这个容器"不能在框架内回答，只能由一个场外的设计者（人、领域专家、上游模型）承担。这是一个本体论承诺被偷偷塞进工程默认值的典型例子。
+  \item \textbf{结构的客观性}：结构被默认为与观测无关的客观对象；观测只是"把它看清楚"。于是精度、探针、观测者都被排除在结构的定义之外。
+  \item \textbf{学习的定位}：学习被定义为"在给定空间中填充参数"，即从假设类 $\mathcal H$ 里选出好的 $h$。于是"$\mathcal H$ 从哪来"再次成为一个场外问题。
+\end{enumerate}
+
+这三个预设互相关联：如果承认 (1)，就必须相信 (2) 与 (3)------因为只有"客观结构 $+$ 给定容器"才使"在容器内拟合"成为一个有意义的任务。本文要消解的就是这个自洽但封闭的三元组。\textbf{我们不做的是}：宣称已经实证地刻画了真实世界的轴；我们做的是给出一个自洽的形式定义、可证明的命题、以及能把该框架与既有框架区分开的可执行判据。
+
+\subsection{1.2 本文的主张（一句话版）}
+
+\begin{quote}
+轴不是先验容器，而是\textbf{语义维度经两次构造性操作后的产物}：先经"统一度量衡"（把各通道的局部标度商去规范群，得到跨通道可比较的坐标），再经"分辨率推进到测量精度上限"（取探针单元 $\equiv_P$ 作为稳定分割）。在精度层级 $P$ 上，可发现的潜在结构集合 $\mathcal S(P)$ 由 $P$ 索引，且随精度单调扩容（定义性观察）；\textbf{结构就是 $f(P)$}。
+
+\textbf{限定}：这里的"相变"是构造性比喻------两次操作都是静态构造，不是时间过程；本稿没有给出轴随时间结晶的动力学方程（\S{}6 局限）。
+\end{quote}
+
+\subsection{1.3 为什么这两次是"相变"而不是"两步处理"}
+
+一个贬低性的读法会说：统一度量衡不过是一次数据预处理，分辨率对齐不过是四舍五入。本文的回应是三条差别（其中读数为自检，不是经验验证）：
+
+\begin{itemize}
+  \item \textbf{相变 I 改变的是"不变量代数"的结构，而不是数值精度}：在相变之前，跨通道的任何数值关系都不在规范不变代数中（它随重参数化改变），任意两通道之间的配对关系在无共观测时具有巨大的歧义；相变之后，不变代数从"各通道代数的直积"跃迁为"联合签名的函数代数"（命题 4.4；等值模式商只在名义标度特例下完整）。在有限模型中，这一跃迁的名义标度读数是从 41503 个与边际相容的关系降到 1 个（\S{}5；自检读数）。
+  \item \textbf{相变 II 改变的是"可发现结构集合"的基数与分割的格结构}：按定义 3.4a，$T_P$ 是幂等细化算子，其不动点恰为比 $\equiv_P$ 更细的分割；每个精度层级给出一个确定的 $P$-单元分割 $\equiv_P$（$\mathcal L(P)$ 是轴候选而非不动点集）。在有限模型中单元数 $1\to8\to16$，结构数 $2\to256\to65536$（\S{}5；定义/实现自检读数）。
+  \item \textbf{流水线次序的示例}（命题 4.8）：在固定标度比的实现中，先统一后量化与先量化后统一给出不同的等价类数（2 类 vs 4 类）。该读数依赖所选 gauge（把 $B$ 读数除以 2），不能读作两种代数变换的一般不可交换性；它只说明实现次序需要被明确规定（\S{}4.5）。
+\end{itemize}
+
+\bigskip\hrule\bigskip
+
+\section{2 相关工作}
+
+按 \texttt{COMMON/axioms.md} \S{}3 的要求，分三类陈述。
+
+\subsection{2.1 真正相关且已有的工作}
+
+\textbf{(a) 测量论与标度类型（measurement theory / scale types）}。Stevens (1946) 给出名目/序数/区间/比率四种标度，并指出每种标度对应一族允许的变换（admissible transformations）；Krantz, Luce, Suppes \& Tversky (1971) 把"在何种变换群下哪些陈述是不变的"系统化。\textbf{本文的相变 I 在数学上就是这个对象}：允许的重参数化群 $\mathcal G$、其不变量代数、以及"同一数值关系在某标度下是否合法"的判据。我们必须诚实地说：\textbf{"商去规范群取不变量"不是本文的新数学}。本文在此处的增量是两点：(i) 给出"读数表的规范不变泛函恰为轨道空间 $\mathcal R/\mathcal G$ 上的函数"的刻画（命题 4.4），并说明等值模式商只在全对称（名义）标度下完整；共观测连通性只有在额外假定共同潜在坐标时才约束规范群（推论 4.4'），从而把"统一度量衡"定位为一个带建模假设的构造而非隐含假设；(ii) 把测量论的一次性标度判定接到一条精度阶梯上（相变 II），使"结构集合随精度增长"成为可计算的读数（本稿的 258 项等是定义/实现自检，不是经验验证）。
+
+\textbf{(b) 分割细化、同余商与互模拟（partition refinement, congruence, bisimulation）}。把"给定关系结构上最粗的稳定分割"算出来，是自动机最小化（Myhill--Nerode 定理与 Hopcroft--Ullman 1979 的算法传统 [9]）、互模拟（Milner 1980；Park 1981）、以及高效分割细化算法（Paige \& Tarjan 1987）中的核心操作。代数上，"商结构良定义 $\iff$ 等价关系是关系结构的同余"是泛代数与模型论的标准事实（参见 Birkhoff 1967 的格论与代数结构讨论）。\textbf{本文的相变 II 与判据（命题 4.5、4.7）在技术骨架上是这些既有结果的组合}：分割细化与同余商（标准事实）；"闭包/不动点"传统（Tarski 1955）只提供术语背景，本稿的 $T_P$ 是幂等细化算子而非闭包。本文在此处的增量是：(i) 把该稳定分割解释为"精度到探针上限"的结晶终端，并把探针上限作为终止条件显式引入；(ii) 把"粗粒化是否合法"表述为可执行的同余检验，并把它对应到两种语义（保持 = 多尺度展开；破裂 = 撤回误合并），后者给出一个\textbf{双向}判据（不只是"粗结构是粗化"，而是"粗关系是细关系的精确拉回且均匀"）。
+
+\textbf{(c) 重整化群（RG）与粗粒化}。Kadanoff (1966) 的块自旋与 Wilson (1971) 的重整化群给出"改变分辨率 $\to$ 有效理论"的框架；Mehta \& Schwab (2014) 给出变分 RG 与深度网络的精确映射。\textbf{与本文的关系}：RG 的"改变分辨率"对应本文的精度阶梯 $P\prec P'$；但 RG 中块变量（粗粒化映射）是\textbf{给定}的（块平均），合法性不作为问题提出；本文把"块变量/粗轴是否合法"当作待检验的对象，并给出判据（命题 4.7）。此外 RG 流按定义是不可逆的（半群），本文的精度阶梯允许"退回"（精度提升时撤回误合并），这两个方向在命题 4.8 的流水线示例中给出一个实现差别（固定 gauge；不是一般定理）。
+
+\textbf{(d) 本体学习与形式概念分析}。Maedche \& Staab (2001)、Cimiano (2006) 的本体学习从文本/数据中抽概念与关系，但通常预设一个上层本体或一组公理作为约束；Ganter \& Wille (1999) 的形式概念分析把"对象---属性"形式背景固定后求概念格。\textbf{与本文的关系}：它们的"对象/属性"是固定的，概念格是在固定背景上的闭包系统；本文的"轴"是背景本身如何结晶，且属性集（通道族）带规范群与精度阶梯。
+
+\textbf{(e) 表示学习与流形假设}。Bengio, Courville \& Vincent (2013) 综述表示学习：在给定输入空间上学习编码/嵌入；流形假设（见 e.g. Fefferman, Mitter \& Narayanan (2016) 的检验工作 [20]）假定数据位于某个低维流形上、维度与表示空间是固定的。\textbf{与本文的关系}：详见 \S{}6 的正面回应；简言之，本文写的是 (i) 轴作为等价类而非坐标、(ii) 精度索引而非固定维度、(iii) 合法性判据而非下游损失。
+
+\textbf{(f) 信息瓶颈与既有"精度---结构"权衡}。Tishby, Pereira \& Bialek (1999) 用"压缩---预测"权衡刻画相关结构。本文的精度阶梯不是信息瓶颈的 $\beta$ 参数：$\beta$ 在固定联合分布上扫出不同粗化，而本文的 $P$ 同时改变\textbf{变元本身的界定}（哪些事件在 $P$ 下被视为同一个单元）与\textbf{可用关系语汇}（哪些关系在 $P$ 下可表达）。
+
+\subsection{2.2 表面相似但须区分的对象}
+
+{\small
+\begin{longtable}{p{\dimexpr 0.20\linewidth-2\tabcolsep\relax}p{\dimexpr 0.22\linewidth-2\tabcolsep\relax}p{\dimexpr 0.58\linewidth-2\tabcolsep\relax}}
+\toprule
+对象 & 表面相似点 & 实质差别（本文视角） \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+特征学习 / 表示学习 & 都"发现坐标" & 它们在给定环境空间中学习映射；本文的轴是规范商下的坐标因子，且可发现结构随 $P$ 扩容（命题 4.2，定义性观察） \\
+流形假设 & 都谈"低维结构" & 流形假设下维数固定；本文的定义给出"可发现结构数 $|\mathcal S(P)|$ 随 $P$ 单调扩容、在阈值处跳变"（定义性观察） \\
+RG 粗粒化 & 都谈分辨率 & RG 的块变量给定且不可逆；本文检验块变量合法性（命题 4.7），并允许撤回（破裂$\to$撤回） \\
+本体学习 & 都谈概念/关系 & 他们预设上层本体/公理；本文把"属性集与标度"一起纳入，且要求规范不变性（命题 4.4） \\
+互模拟 / 分割细化 & 都有"最粗稳定分割" & 他们的迁移系统固定；本文的细化终点由探针上限 $P_{\max}$ 终止，且分割带规范群 \\
+形式概念分析 & 都有格/闭包结构 & FCA 是固定形式背景上的闭包系统；本文的 $T_P$ 是幂等细化算子（不动点为 $\equiv_P$ 以下的主理想），不套用闭包/Moore 族结论 \\
+信息瓶颈 & 都有"压缩---结构"权衡 & $\beta$ 扫的是同一分布上的粗化；本文的 $P$ 改变单元界定与关系语汇 \\
+\end{longtable}
+}
+
+\subsection{2.3 本文的新颖点（对应 claims-ledger）}
+
+\begin{itemize}
+  \item \textbf{C-P1-01}：轴是依赖规范与精度的构造产物而非先验容器（原题"动力学产物"无过程律）------形式化为定义 3.4b（轴 $=$ 不可冗余坐标因子）与两次构造（命题 4.4 的轨道空间、4.5 的细化不动点）；\textbf{"$P$ 语汇下可定义"未形式化，轴提取未实现，降为假设}。
+  \item \textbf{C-P1-02}：结构是 $f(P)$：精度决定 $\mathcal S(P)$------形式化为定义 3.5、命题 4.1--4.3；\textbf{这是定义性观察}，有限穷举 258 项是实现自检。
+  \item \textbf{C-P1-03}：学习 $=$ 发现空间本身------形式化为"预算化精度策略"的表述（\S{}4.6），定位为工作假设（\texttt{假设}）。
+  \item \textbf{C-P1-04}：粗粒化合法性靠关系态射不变性判据------形式化为命题 4.7 与有限自检（\S{}5）；判据本身是既有同余/拉回技术的组合。
+  \item \textbf{C-P1-05}：原"两次相变的数学结构 = 轨道商 + 闭包不动点（Moore 族）"已撤回（原已证）；改后为命题 4.4 的轨道空间函数代数与命题 4.5 的细化不动点（见 claims.md）。
+\end{itemize}
+
+\bigskip\hrule\bigskip
+
+\section{3 核心定义与公理}
+
+本节对系列公理 A1 采用以下细化表述（建议同步到 \texttt{COMMON/axioms.md} 的 A1 备注）：\textbf{A1 的"两次相变"分别读作"商去重参数化规范群、取读数表轨道空间"（相变 I）与"取分割细化算子 $T_P$ 的稳定分割 $\equiv_P$"（相变 II）}；"结晶态"即该稳定分割的单元。这是构造性比喻，不是过程律。
+
+\subsection{3.1 观测系统}
+
+\textbf{定义 3.1（观测系统）}. 观测系统是一个五元组 $\mathfrak X=(\Omega,\mathcal C,\{r_c\}_{c\in\mathcal C},\{\mathcal G_c\}_{c\in\mathcal C},\mathcal P)$，其中：
+
+\begin{itemize}
+  \item $\Omega$ 是事件域（非空集合；有限或可测空间）；
+  \item $\mathcal C$ 是通道族（传感器、字段、文字位置等）；对 $c\in\mathcal C$，读数映射 $r_c:\Omega\to V_c$；
+  \item $\mathcal G_c$ 是通道 $c$ 上\textbf{允许的重参数化群}（单射映射族；按 Stevens 的标度类型，$\mathcal G_c$ 可以是保序双射（序数标度）、仿射群（区间标度）、正比例群（比率标度）或全对称群（名目标度）），$\mathcal G=\prod_{c}\mathcal G_c$ 为规范群，按 $(g\cdot r)_c=g_c\circ r_c$ 作用在读数表上；
+  \item $\mathcal P=\{P_0\prec P_1\prec\cdots\prec P_{\max}\}$ 是精度层级，配量化映射 $\{q_c^{P}:V_c\to V_c^{P}\}_{c\in\mathcal C,P\in\mathcal P}$，满足\textbf{因子化公理}：
+
+\[
+\forall P\prec P',\ \exists\,\pi_{P'P}:V_c^{P'}\to V_c^{P}\quad\text{s.t.}\quad q_c^{P}=\pi_{P'P}\circ q_c^{P'}\ . \tag{3.1}
+\]
+
+$P_{\max}$ 对应\textbf{探针原子}（符号普朗克常数）：在 $P_{\max}$ 之下不再有更细的量化，因为探针本身是"真实传感器的一次机械加工"（与 A2 对应）。
+\end{itemize}
+
+\textbf{定义 3.2（$P$-不可分辨关系）}. 在精度 $P$ 下，
+
+\[
+\equiv_P\ :=\ \Big\{(x,y)\in\Omega^2\ :\ \forall c\in\mathcal C:\ q_c^{P}(r_c(x))=q_c^{P}(r_c(y))\Big\}\ .
+\]
+
+其等价类称为 \textbf{$P$-单元}，商集记为 $\Omega_P:=\Omega/{\equiv_P}$；通道 $c$ 在 $P$ 上诱导的等价关系记为 $\theta_c^{P}:=\{(x,y): q_c^{P}(r_c(x))=q_c^{P}(r_c(y))\}$，于是 $\equiv_P=\bigcap_c\theta_c^{P}$。
+
+\subsection{3.2 相变 I：统一度量衡}
+
+\textbf{定义 3.3（共观测与不变代数）}. 设两个通道 $c,c'$ 的\textbf{共观测关系}为 $\mathrm{co}(c,c')$：存在事件被二者同时观测（同一事件在两条通道都有读数）。令 $\Gamma_{\mathrm{co}}$ 为以 $\mathcal C$ 为顶点、以 $\mathrm{co}$ 为边的图。记合法读数表空间 $\mathcal R\subseteq\prod_{c\in\mathcal C}V_c^{\Omega}$。规范群 $\mathcal G$ 作用在读数表上；\textbf{规范不变代数} $\mathcal I(\mathfrak X)$ 为所有满足 $f(g\cdot\mathbf r)=f(\mathbf r)$（对一切 $g\in\mathcal G$ 与一切合法读数表）的读数泛函 $f:\mathcal R\to\mathbb R$ 的集合。
+
+\textbf{定义 3.3b（相变 I 的构造性读法）}. 由命题 4.4，若不额外假定通道间共享坐标，规范不变代数总是逐通道不变代数的张量积；跨通道不变泛函（如各通道内部不变量之积）始终存在，因此"相变 I"不是群商自动产生的。本文所说的相变 I 取如下构造性/假设性读法：在共观测连通的通道块上，若进一步假定存在共同潜在坐标 $h$ 使 $r_c=\varphi_c\circ h$（推论 4.4'），并把规范群限制为与这一表示相容的对角子群，则不变代数变为联合签名代数（名义标度下即 $\mathrm{Func}(\Omega/{\equiv^{\mathrm{co}}})$）。这一步是建模假设与规范选择，不是从给定乘积群推出的定理；其经验内容（通道是否真共享 $h$）本稿未检验。
+
+\textbf{定义 3.4a（$P$-稳定分割与细化算子）}. 集合 $\Omega$ 上的分割（等价关系）格记为 $\Pi(\Omega)$，按细化序 $(\sigma\preceq\tau\iff \sigma\subseteq\tau)$。对精度 $P$ 定义算子
+
+\[
+T_P:\Pi(\Omega)\to\Pi(\Omega),\qquad T_P(\sigma):=\sigma\ \wedge\!\!\bigwedge_{c\in\mathcal C}\ \tilde\theta_c^{P}\ ,
+\]
+
+其中 $\tilde\theta_c^{P}$ 表示"$\sigma$-块内 $q_c^{P}$ 取值划分出来的关系"（即对 $\sigma$-类细化出 $q_c^{P}$ 的类）。称 $\sigma$ 是 \textbf{$P$-稳定分割}，若 $T_P(\sigma)=\sigma$。称 $T_P$ 为\textbf{细化（内核算子）}：它把每个块再按全部通道的量化值切开，满足 $T_P(\sigma)\subseteq\sigma$；它\textbf{不是}闭包算子（闭包要求 $\sigma\preceq T_P(\sigma)$）。$T_P$ 幂等，故一步到达其值，没有迭代过程律。
+
+\textbf{定义 3.4b（结晶与轴）}. $\equiv_P$ 由定义 3.2 给出；它也是 $T_P$ 的不动点集 $\{\sigma:\sigma\subseteq\equiv_P\}$ 在细化序下的最大元（命题 4.5）。在 $\mathcal L(P):=\{\sigma\in\Pi(\Omega):\sigma\succeq\equiv_P,\ \sigma\text{ 可在 }P\text{ 语汇下定义}\}$ 中，称族 $K\subseteq\mathcal L(P)$ 是 $\equiv_P$ 的\textbf{不可冗余生成族}，若 $\bigwedge K=\equiv_P$ 且任意真子族 $K'\subsetneq K$ 都有 $\bigwedge K'\succ\equiv_P$。称 $K$ 的一个成员 $\pi$ 为\textbf{$P$-轴}（axis），若它是某个不可冗余生成族的成员。直观上：轴 $=$ 描述 $P$-单元所必需的、不可由其他轴推出的一个坐标因子。一个 $P$-单元由其全部轴值的元组决定。注意 $\mathcal L(P)$ 是轴候选（比 $\equiv_P$ 更粗的可定义分割），\textbf{不是} $T_P$ 的不动点集（不动点比 $\equiv_P$ 更细）。
+
+\begin{quote}
+\textbf{注}：定义 3.4b 不要求轴是数值坐标；它只要求轴是一个在 $P$ 语汇下可定义、且不可冗余的等价关系。数值化（把 $\Omega/\pi$ 标到 $\mathbb R^n$）是轴的可选表示，且在规范群下不唯一（命题 4.6）。\textbf{未形式化项}："可在 $P$ 语汇下定义"本稿未给出形式语法或可定义性定义，轴提取也未在 \texttt{experiments/p1\_axis\_sim} 中实现（它只计算分割与计数）；因此 C-P1-01 只作假设。
+\end{quote}
+
+\subsection{3.3 可发现结构 $\mathcal S(P)$}
+
+\textbf{定义 3.5（可发现结构集合）}. 固定一个有限关系语汇 $\Sigma=\{\theta_c\}_{c\in\mathcal C}$（通道等值关系）。精度 $P$ 下的\textbf{可发现结构}定义为由 $\Sigma$ 在 $P$ 处的解释与布尔运算生成的\textbf{饱和结构集合}：
+
+\[
+\mathcal S(P):=\Big\{\, R\subseteq\Omega\ :\ R \text{ 是若干 }P\text{-单元的并（等价地：}\mathbf 1_R\text{ 在 }\equiv_P\text{ 的类上常值）}\,\Big\}\ ,
+\]
+
+即 $\equiv_P$-可测的 0/1 谓词全体（在不混淆时也把一般的关系结构 $\Sigma_P$ 的多元组视为 $\mathcal S(P)$ 的元）。$\mathcal S(P)$ 按包含关系构成布尔代数；它的原子是单个 $P$-单元。\textbf{注意}：由于 $\mathcal S(P)$ 就是这样定义的，命题 4.2/4.3 是定义的直接推论（定义性观察），不构成经验预测。
+
+\begin{quote}
+\textbf{记号约定（见 axioms \S{}0.4）}：本文 $\mathcal S(P)$ 是精度 $P$ 索引的可发现结构集合（必须带自变量 $P$），与 P6 的联合状态空间 $\mathcal S\subseteq 2^J$ 同字母不同物；$T_P$ 是本文幂等细化算子（定义 3.4a），与 P6 关系结构 $T$、P2 运输矩阵 $T_{ab}$ 按指标区分；$\ell$ 是本文预算化精度策略（定义 4.2），与 P2 边作用量核 $\ell_{ab}$ 不同；$\Pi(\Omega)$ 是分割格（定义 3.4a），与 P4 硬预算停机律 $\Pi$ 不同。
+\end{quote}
+
+\textbf{公理 A1（本稿细化表述，与系列 A1 兼容）}. 本稿把 A1 的"两次相变"读作：相变 I = 读数表在规范群作用下的轨道空间（等值模式商仅名义特例）；相变 II = 幂等细化算子 $T_P$ 的稳定分割。A1 的"轴是动力学产物"在本稿只作工作假设（C-P1-01 假设；无过程律）；可发现结构满足 $\mathcal S(P)$ 对精度层级的单调扩容，见命题 4.2。\textbf{学习 $=$ 发现空间本身}（\S{}4.6 形式化为预算化精度策略）。
+
+\subsection{3.4 记号补充}
+
+为在 \S{}4 中讨论粗粒化，还需：设 $P\prec P'$，定义自然满射
+
+\[
+Q_{P'P}:\Omega_{P'}\twoheadrightarrow\Omega_P,\qquad Q_{P'P}([x]_{P'}):=[x]_P\ .
+\]
+
+它由 (3.1) 良定义（因为 $q_c^{P}$ 是 $q_c^{P'}$ 的函数）。
+
+\bigskip\hrule\bigskip
+
+\section{4 主要命题与论证}
+
+\subsection{4.1 单调性与严格扩容}
+
+\textbf{命题 4.1（分割细化的单调性）}. 对任意 $P\prec P'$，有 $\equiv_{P'}\subseteq\equiv_P$；从而 $Q_{P'P}$ 良定义且满射。
+
+\emph{证明}. 设 $(x,y)\in\equiv_{P'}$。对每个 $c$ 有 $q_c^{P'}(r_c(x))=q_c^{P'}(r_c(y))$。由因子化 (3.1)，$q_c^{P}(r_c(x))=\pi_{P'P}(q_c^{P'}(r_c(x)))=\pi_{P'P}(q_c^{P'}(r_c(y)))=q_c^{P}(r_c(y))$。故 $(x,y)\in\equiv_P$。满射性由 $\equiv_{P'}\subseteq\equiv_P$ 直接给出。$\square$
+
+\textbf{命题 4.2（可发现结构的单调扩容）}. 对任意 $P\prec P'$，有 $\mathcal S(P)\subseteq\mathcal S(P')$（作为 $\Omega$ 上的谓词集合）。
+
+\emph{证明}. 设 $R\in\mathcal S(P)$，即 $\mathbf 1_R$ 在 $\equiv_P$ 的每个等价类上常值。取任意 $P'$-单元 $E'$，它在 $\equiv_{P'}$ 之下，因此由命题 4.1 包含于某个 $P$-单元 $E$ 中。于是 $\mathbf 1_R$ 在 $E'$ 上也常值。故 $R\in\mathcal S(P')$。$\square$
+
+\textbf{命题 4.3（严格扩容的见证判据）}. 设 $P\prec P'$。以下两条等价：
+
+\begin{enumerate}
+  \item $\mathcal S(P)\subsetneq\mathcal S(P')$；
+  \item 存在 $x,y\in\Omega$ 使 $x\equiv_P y$ 而 $x\not\equiv_{P'} y$（即 $\equiv_{P'}$ 严格细于 $\equiv_P$）。
+\end{enumerate}
+
+\emph{证明}. $(2\Rightarrow1)$：取 $E'$ 为含 $x$ 的 $P'$-单元。由 (2)，$E'$ 是某个 $P$-单元 $E$ 的真子集。于是 $E'\in\mathcal S(P')\setminus\mathcal S(P)$（$E'$ 在 $E$ 上不常值）。$(1\Rightarrow2)$：若不存在这样的 $x,y$，则 $\equiv_{P'}=\equiv_P$，于是两者的可测谓词代数相同，矛盾。$\square$
+
+\begin{quote}
+\textbf{说明}. 命题 4.2 与 4.3 是纯组合事实，其内容全部落在定义 3.1 的因子化公理 (3.1) 与定义 3.5 上。它们\textbf{不构成经验预测}：F1/F2 的失败只可能意味着实现违反了定义 3.5 或因子化公理，或两等价关系相同却宣称严格细化；这不是对"结构由精度决定"这一建模假设的证伪。要检验该建模假设，需要独立于定义的精度测量与结构估计（真实探针、噪声、外部标注），本稿未做。
+\end{quote}
+
+\subsection{4.2 两次相变的数学结构}
+
+\textbf{命题 4.4（相变 I：规范不变代数 $=$ 轨道空间上的函数代数）}. 设合法读数表空间 $\mathcal R\subseteq\prod_{c\in\mathcal C}V_c^{\Omega}$，规范群 $\mathcal G=\prod_c\mathcal G_c$ 以 $(g\cdot r)_c(e)=g_c(r_c(e))$ 作用。则
+\[
+\mathcal I(\mathfrak X)\ \cong\ \mathrm{Func}(\mathcal R/\mathcal G)
+\]
+（有限模型取全体函数；一般情形取可测/连续版本）：规范不变泛函恰是读数表在 $\mathcal G$-轨道空间上的函数。若各通道读数空间与群作用相互独立（通常 $\mathcal R=\prod_c V_c^{\Omega}$），则
+\[
+\mathcal I(\mathfrak X)\cong\bigotimes_{c\in\mathcal C}\mathrm{Func}(R_c/\mathcal G_c),\qquad R_c:=V_c^{\Omega},
+\]
+即逐通道不变代数的张量积。\textbf{等值模式商只是名义特例}：当每个 $\mathcal G_c$ 都是 $V_c$ 上的全对称（置换）群时，$R_c/\mathcal G_c$ 由 $r_c$ 的等值模式决定，于是 $\mathcal I\cong\mathrm{Func}(\Omega/{\equiv^{\mathrm{co}}})$，其中 $(x,y)\in\equiv^{\mathrm{co}}\iff\forall c:\ r_c(x)=r_c(y)$。对区间、比率、序数标度，等值模式商严格小于完整轨道空间。
+
+\emph{证明}. 由不变泛函的定义 $f(g\cdot r)=f(r)$，$f$ 在每个 $\mathcal G$-轨道上常值，故 $f$ 恰好通过轨道空间 $\mathcal R/\mathcal G$ 分解；反之，轨道空间上的任意函数拉回即为不变泛函。这是群作用的基本事实（轨道---不变量对应）。张量积：因 $\mathcal G=\prod_c\mathcal G_c$ 且各通道作用独立，$\mathcal R/\mathcal G\cong\prod_c(R_c/\mathcal G_c)$。名义特例：$\mathcal G_c=\mathrm{Sym}(V_c)$ 时，$R_c/\mathcal G_c$ 的元素由"哪些事件取同一值"完全决定；对全部通道取交得到 $\equiv^{\mathrm{co}}$，故 $\mathcal R/\mathcal G\cong\Omega/{\equiv^{\mathrm{co}}}$。$\square$
+
+\textbf{反例（等值模式商对区间/比率/序数群不完备）}. 取单个通道与正比例（比率标度）群，$\Omega=\{x_1,x_2\}$，读数表 $r=(1,2)$ 与 $r'=(2,3)$。两表诱导的等值关系都是离散分割，故在 $\mathrm{Func}(\Omega/{\equiv^{\mathrm{co}}})$ 中对应同一个离散分割；但 $f(r)=r(x_1)/r(x_2)$ 分别取值 $1/2$ 与 $2/3$。$f$ 在正比例变换下不变，却不能通过 $\Omega/{\equiv^{\mathrm{co}}}$ 分解，故 $\mathcal I\not\cong\mathrm{Func}(\Omega/{\equiv^{\mathrm{co}}})$。区间标度同理：$r(x_1)-r(x_2)$ 不变；序数标度：$r(x_1)\le r(x_2)$ 不变。这三个反例说明：等值模式商只是 $\mathcal I$ 的一个子代数，不能刻画一般标度的规范不变量。
+
+\textbf{推论 4.4'（公共潜在坐标：条件性观察）}. 若额外假定存在潜在变量 $h:\Omega\to\Lambda$ 与单射 $\{\varphi_c\}$ 使 $r_c=\varphi_c\circ h$（各通道是同一潜在维度的重参数化），则 ${\equiv^{\mathrm{co}}}=\ker h$。在这一模型假定下，任一通道（因 $\varphi_c$ 单射）已确定 $\ker h$；因此共观测连通性\textbf{不是} $h$ 可识别的必要条件。连通性只在使用跨通道比较去\textbf{检验}"共享同一潜在坐标"这一假定时有作用。若不作此假定，则由上面的逐通道张量积，$h$ 不可识别；把各通道规范群限制为与共同 $h$ 相容的对角子群是相变 I 的构造性读法（定义 3.3b）。
+
+\emph{证明要点}. $\ker h=\{(x,y):\forall c: r_c(x)=r_c(y)\}$ 因 $\varphi_c$ 单射而成立；因每个 $\varphi_c$ 单射，任一通道的读数相等关系已经等于 $\ker h$，故无需连通性。唯一性只到 $h$ 的双射重标定。$\square$
+
+\begin{quote}
+\textbf{\texttt{[缺口]}} 上述结论在\textbf{随机观测}与\textbf{噪声}下需要条件独立性假设（例如：给定 $h$ 后各通道条件独立。此方向的统计识别性可对照条件独立性/隐变量模型的可识别性文献 [23]）。本稿把无噪确定性情形作为定义层，随机情形列为开放问题（\S{}6）。
+\end{quote}
+
+\textbf{命题 4.5（相变 II：细化算子的不动点）}. 在有限 $\Omega$ 上，算子 $T_P$（定义 3.4a）满足：(i) 细化（$T_P(\sigma)\subseteq\sigma$，即在细化序下 $T_P(\sigma)\preceq\sigma$）；(ii) 单调（$\sigma\subseteq\tau\Rightarrow T_P(\sigma)\subseteq T_P(\tau)$）；(iii) 幂等（$T_P^2=T_P$）。故 $T_P$ 是 $\Pi(\Omega)$ 上的\textbf{幂等细化（内核算子）}，不是闭包算子。其不动点集恰为
+\[
+\mathrm{Fix}(T_P)=\{\sigma\in\Pi(\Omega):\sigma\subseteq\equiv_P\},
+\]
+即在细化序下以 $\equiv_P$ 为最大元、以离散分割为最小元的主理想；它对（有限）交封闭并构成完全格，但不含全格顶（单块分割，除非 $\equiv_P$ 本身为单块），\textbf{不是含顶的 Moore 族}，因此不能套用"闭包算子/Moore 族"的 Tarski 叙述。对任意 $\sigma$，$T_P$ 在一步内到达 $T_P(\sigma)$（幂等），没有"每步类数至少翻倍"的步数结论；从最粗分割（单块，细化序下为最大元）$T_P(\top)=\equiv_P$ 一步即得 $\equiv_P$。
+
+\emph{证明}. (i) 由定义，$T_P(\sigma)$ 是 $\sigma$ 按 $\tilde\theta_c^P$ 的进一步细化，故 $T_P(\sigma)\subseteq\sigma$。(ii) 若 $\sigma\subseteq\tau$，则 $\tau$ 的块是 $\sigma$ 的块的并；在每个 $\tau$-块内按 $q_c^P$ 细化，与先在 $\sigma$-块内细化再合并相容，故 $T_P(\sigma)\subseteq T_P(\tau)$。(iii)：$T_P(\sigma)$ 的每个块内全部 $q_c^P$ 已常值，再按它们切分不再改变分割，故 $T_P^2=T_P$。固定点刻画：$T_P(\sigma)=\sigma$ 当且仅当每个 $\sigma$-块内所有 $q_c^P$ 常值，当且仅当每个 $\sigma$-块含于某个 $P$-单元（$\equiv_P$-类），即 $\sigma\subseteq\equiv_P$。由此 $\equiv_P$ 是最大不动点，离散分割是最小不动点；对交封闭但不含单块顶（除非 $\equiv_P$ 为单块）。$\square$
+
+\begin{quote}
+\textbf{与实验实现的区别（重要）}：\texttt{experiments/p1\_axis\_sim} 的 \texttt{refinement\_rounds} 是\textbf{逐通道轮转分裂}算子：从一格出发，每轮按一个通道切分，轮数为 $P=0:0$、$P=1:3$、$P=2:2$。它不是定义 3.4a 的 $T_P$（$T_P$ 幂等，一步到值，不存在"轮数"）；实验读数不能用来支持关于 $T_P$ 的迭代步数陈述。原命题 4.5 中的"摩尔族/闭包/类数翻倍/对数步数"表述均已撤回（Rev.15）。
+\end{quote}
+
+\textbf{相变的数学结构总结}：
+
+{\small
+\begin{longtable}{p{\dimexpr 0.15\linewidth-2\tabcolsep\relax}p{\dimexpr 0.24\linewidth-2\tabcolsep\relax}p{\dimexpr 0.29\linewidth-2\tabcolsep\relax}p{\dimexpr 0.32\linewidth-2\tabcolsep\relax}}
+\toprule
+相变 & 操作 & 数学结构 & 固定点/不变量 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+I 统一度量衡 & 商去重参数化规范群 $\mathcal G$ & 读数表在群作用下的轨道空间 & $\mathcal I\cong\mathrm{Func}(\mathcal R/\mathcal G)$；名义特例为 $\mathrm{Func}(\Omega/{\equiv^{\mathrm{co}}})$；一般情形为逐通道不变代数的张量积 \\
+II 分辨率到探针上限 & 取 $T_P$ 的稳定分割（$\equiv_P$） & 有限分割格上的幂等细化（内核算子）；非闭包、非 Moore 族 & $\mathrm{Fix}(T_P)=\{\sigma:\sigma\subseteq\equiv_P\}$；$\equiv_P$ 为最大不动点；$\mathcal L(P)$ 是轴候选集（非不动点集） \\
+\end{longtable}
+}
+
+\begin{quote}
+\textbf{说明（"结晶"一词的用法）}：晶体学的类比只在"稳定单元不再分裂"这一层：$T_P(\sigma)=\sigma$ 意味着再施加任何 $P$ 内的细分都不会改动分割；探针上限 $P_{\max}$ 是终止条件（没有更细的探针可言，否则仍是"过冷液体"）。我们不宣称存在"晶格能量 / 自由能"类比------若要谈热力学，需额外引入代价泛函（这部分留在 P4 的预算律 $\Pi$ 与 P2 的变分结构中）。此限制列为 \texttt{[缺口]}。
+\end{quote}
+
+\subsection{4.3 轴上规范非唯一性（有限例子）}
+
+\textbf{命题 4.6（轴规范非唯一性：$\mathbb F_2^2$ 上的例子）}. 设 $|\Omega|=4$，$\Omega\cong\mathbb F_2^2$，通道给出两个坐标为 $u,v$；精度 $P$ 下 $\equiv_P$ 为离散（可分辨全部 4 个单元）。则 $\{u,v\}$ 与 $\{u,u\oplus v\}$ 都是 $\equiv_P$ 的不可冗余生成族（各含 2 个轴）；二者不是同一族轴（$\pi_v\neq\pi_{u\oplus v}$），但存在 $\Omega$ 上的可逆变换 $(u,v)\mapsto(u,u\oplus v)$ 把第一个族逐轴映到第二个族。\textbf{此例只证明规范非唯一性在有限例子中发生；一般命题"轴集只在规范等价下确定"未证明，且定义 3.4b 的"$P$ 语汇下可定义"未形式化。}
+
+\emph{证明}. 两个族都满足 $\bigwedge=\equiv_P$ 且删去任一成员后 $\bigwedge\succ\equiv_P$（因为删去后有一个坐标不再被确定）。作为等价关系：$\pi_v\ne\pi_{u\oplus v}$。但存在可逆映射 $(u,v)\mapsto(u,u\oplus v)$ 使 $(\Omega,\pi^{(1)})\cong(\Omega,\pi^{(2)})$ 作为带轴结构同构。$\square$
+
+\textbf{含义}. 在 $\mathbb F_2^2$ 例子中，"轴集"不是 $\Omega$ 的唯一分解：两套最小生成族由 $\Omega$ 的可逆变换相连，轴的值随坐标选择而变。本稿不声称一般的"轴集仅在规范等价下确定"（那需要先形式化 C-P1-07 的"$P$ 语汇可定义"与允许的混合变换）；这里只给出一个有限例子，说明"轴是客观唯一的坐标"这一读法在框架内没有依据。若有人声称能从数据唯一恢复出"真实轴集"，本框架给出的回应是规范变换下的另一套最小生成族------该论证目前也只在这个有限例子中成立。
+
+\subsection{4.4 关系态射不变性判据（粗粒化是否合法）}
+
+\textbf{定义 4.1（关系态射 / 合法性）}. 设 $P\prec P'$。一个候选粗粒化由满射 $Q:\Omega_{P'}\twoheadrightarrow B$ 与块上的关系族 $\{\theta_c^{B}\}_{c\in\mathcal C}$ 给出。称它是\textbf{关系态射}（relation morphism），若对每个通道 $c$ 与每个块对 $(X,Y)\in B^2$ 都有双条件：
+
+\[
+\theta_c^{B}(X,Y)=1\iff \forall x\in X,\ \forall y\in Y:\ q_c^{P}(r_c(x))=q_c^{P}(r_c(y)),\tag{4.2}
+\]
+
+\[
+\theta_c^{B}(X,Y)=0\iff \forall x\in X,\ \forall y\in Y:\ q_c^{P}(r_c(x))\neq q_c^{P}(r_c(y)).\tag{4.3}
+\]
+
+等价地说：$\theta_c^{B}$ 是 $P$-层语汇关系 $\theta_c^{P}$ 沿 $Q$ 的\textbf{精确拉回}，并且该拉回在每一个块对 $X\times Y$ 上\textbf{均匀}------不存在这样的块对：其中有的代表元对满足 $\theta_c^{P}$、有的不满足（称后者为\textbf{混合纤维}）。当 $B=\Omega_P$ 且 $\theta_c^{B}=\theta_c^{P}$ 时，$Q$ 合法即称该粗粒化合法。
+
+\textbf{命题 4.7（合法性判据）}. 设 $P\prec P'$，$Q=Q_{P'P}$。
+
+\begin{enumerate}
+  \item \textbf{阶梯合法}：取 $B=\Omega_P$（$P$-单元为块），$\theta_c^{B}:=\theta_c^{P}$，则 $Q$ 是关系态射（满足 (4.2)(4.3)）。
+  \item \textbf{合法性 $=$ 同余商}：更一般地，若 $(Q,\theta^{B})$ 是关系态射，则 $\ker Q$ 是 $P$-层语汇结构 $(\Omega,\{\theta_c^{P}\})$ 的同余，商结构由 (4.2)(4.3) 唯一确定；关系态射的复合仍为关系态射，恒等映射为关系态射（构成一个范畴）。
+  \item \textbf{破裂判据}：$Q$ 不是关系态射当且仅当存在 $c$ 与块对 $(X,Y)$ 使 $q_c^{P}$ 在 $X$ 上或 $Y$ 上不恒定（混合纤维）。此时 $(X,Y)$ 为\textbf{冲突见证}，$\theta_c^{B}(X,Y)$ 不能被 $P$-层语汇确定，$\to$ \textbf{低精度误合并必须撤回}：在 $P'$-层拆分该块（或把 $\theta_c^{B}(X,Y)$ 标为未定）。
+  \item \textbf{两种语义}：(a) 通过 $=$ 同一轴的多尺度展开（$P$-层结构是 $P'$-层结构在 $P$-语汇下的商/截断）；(b) 破裂 $=$ 误合并（低精度把在 $P'$-层被关系区分的单元认作同一轴值）。
+\end{enumerate}
+
+\textbf{证明}. (1) 由定义 3.2，同一个 $P$-单元 $X$ 内所有事件有相同的 $q_c^{P}$ 值（这是 $P$-单元的定义），故 (4.2)(4.3) 两式对任意块对成立（若 $X,Y$ 是同一 $P$-单元，则两值相等，(4.2) 成立；若是不同 $P$-单元，则存在某通道使两者不等，对每个通道 $(4.2)$ 或 $(4.3)$ 依其是否相等而成立）。合法性得证。(2) 由 (4.2)(4.3)，$\theta_c^{B}(Qx,Qy)$ 只依赖 $q_c^{P}$ 值，因此若 $x\sim_{\ker Q}x'$，则对一切 $y$ 有 $\theta_c^{B}(Qx,Qy)$ 的取值与 $x$ 的代表元无关（因 (4.2)(4.3) 是"对一切代表元"的全称条件），这正是同余的条件；商结构由 $\theta_c^{B}$ 给出且唯一；复合：若 $Q_1:\Omega_{P''}\twoheadrightarrow\Omega_{P'}$ 与 $Q_2:\Omega_{P'}\twoheadrightarrow\Omega_{P}$ 都是关系态射，则 $Q_2\circ Q_1$ 对每个块对的 (4.2)(4.3) 由两步全称量化合成仍成立；恒等映射取 $\theta_c^{B}=\theta_c^{P}$ 显然。(3) 若 $q_c^{P}$ 在 $X$ 上取到两个不同值 $a\neq b$，则对任意 $Y$（含某事件 $y$）有 $x_1\in X$ 使 $q_c^{P}(x_1)=a$、$x_2\in X$ 使 $q_c^{P}(x_2)=b$；无论 $q_c^{P}(y)$ 取何值，$(4.2)$ 与 $(4.3)$ 至多有一条成立，不能同时成立，故 $\theta_c^{B}(X,Y)$ 无定义/自相矛盾 $\to$ 不是关系态射。反向：若每个块上 $q_c^{P}$ 恒定，则每个块对上的条件是全称一致的，(4.2)(4.3) 恰按两值是否相等成立 $\to$ 是关系态射。(4) 是 (1)--(3) 的语义命名。$\square$
+
+\begin{quote}
+\textbf{为何不能把标准"粗结构是粗化"当作判据}：若判据只说"粗关系是细关系的粗化（$\theta^{P}\supseteq \equiv_{P'}$ 的某一包含关系）"，则该判据在任何精度提升下都自动成立，无法检验误合并。本文判据的实质是\textbf{双向的均匀性（无非均匀纤维）}：不仅要求粗结构的断言在粗层上自洽，还要求它在每个块对上是\textbf{全称一致}的，不允许"存在一个见证就把两个块判为同值"（这正是我们在 \S{}5 的 \texttt{exist\_rule} 检验中失败的对象）。
+
+\textbf{自检定位}：判据 4.7 本身是既有同余商/精确拉回技术的组合（C-P1-04）。\S{}5 的 800/800 检出与 24 处冲突见证是在\textbf{构造样本}上检验判据的鉴别力（自检读数），不是对真实粗粒化的经验验证，也不检验"粗粒化在真实数据中如何发生"。
+
+\textbf{\texttt{[缺口]}} 定义 4.1 的判据只对固定有限语汇 $\Sigma$ 给出了；当关系语汇可随精度增长（$P'$-层出现新关系）时，$\theta_c^{B}$ 的可定义性判定需要语言包含检查，本文未给出一般算法。另外在无限 $\Omega$ 上"块内均匀"需要可测性版本（几乎处处均匀），留待 P2/P3 处理测度论细节。
+\end{quote}
+
+\subsection{4.5 流水线次序的示例}
+
+\textbf{命题 4.8（流水线次序示例：固定标度比与 gauge 固定下的 $P$-单元数）}. 存在一个给定的 4 事件观测系统与一个选定的规范固定（gauge fixing），使"先统一后量化"与"先量化后统一"给出不同的 $P$-单元数。\textbf{这不是一般命题}："统一"操作是额外选定的 gauge 固定（把 $B$ 读数除以 $2$），不是定义 3.1 的 $\mathcal G$-作用所强制的；换一个允许的 gauge（不改标度比）时读数不必相同；本稿未把"统一"形式化为 $\mathcal G$-等变映射，也未证明两次代数操作一般不可交换。
+
+\emph{证明（示例计算）}. 取 $\Omega_0=\{0,1,2,3\}$，事件以整数 $x$ 标号；通道 $A$ 报告 $r_A(x)=x$，通道 $B$ 报告 $r_B(x)=2x$（标度比 $1:2$，规范群为各自的正比例群）；精度 $P$ 的量化宽度为 $2$（$q(y)=\lfloor y/2\rfloor$）。\textbf{固定 gauge：$B$ 读数按 $b\mapsto b/2$ 对齐到 $A$ 的标度。先统一后量化}：得共同坐标 $x$，再以宽度 $2$ 量化：$\{0,1\},\{2,3\}$，得到 \textbf{2} 个单元。\textbf{先量化后统一}：先在各自原标度上量化，$q_A(x)=\lfloor x/2\rfloor=(0,0,1,1)$，$q_B(x)=\lfloor 2x/2\rfloor=(0,1,2,3)$，联合签名 $(q_A,q_B)$ 取 4 个不同值，得到 \textbf{4} 个单元。二者不等。$\square$
+
+\textbf{含义}. 这一示例只证明：在当前实现里，若先做选定的 gauge 固定再量化，与先量化再在共同标度上合并，结果不同；因此流水线的次序必须被明确规定。它不证明相变 I（轨道商）与相变 II（细化）作为代数操作一般不可交换------那需要先形式化统一映射 $U$ 与量化 $Q$ 并证明，留作开放问题（\S{}6；C-P1-06 已从"论证"收紧为示例性论证）。这一示例也是 \S{}5 的固定样例读数（2 vs 4，自检）。
+
+\subsection{4.6 学习 $=$ 发现空间本身}
+
+\textbf{定义 4.2（预算化精度策略）}. 设学习者的预算为 $B$（精度提升的代价，与 P4 的硬预算律 $\Pi$ 对接）。一个学习者 $\ell$ 是策略
+
+\[
+\ell:\ \text{数据 }\mathcal D\ \times\ B\ \longmapsto\ \big(P_\ell(\mathcal D),\, \mathcal A_\ell(\mathcal D)\big),\qquad \mathcal A_\ell(\mathcal D)\subseteq\mathcal L(P_\ell),
+\]
+
+其输出是精度层级与一个不可冗余生成族（轴集），并附带结构估计 $\hat R\in\mathcal S(P_\ell)$。
+
+\textbf{论题 4.9（学习 $=$ 发现空间本身；状态：假设）}. 在通常意义上，"学习"被定义为固定假设类 $\mathcal H$ 上的选择；在本框架中，$\mathcal H$ 不是外部固定的，而是学习者的输出 $\mathcal A_\ell$ 的子-结构代数：假设空间 $=$ 由 $\mathcal A_\ell$ 生成的可发现结构代数 $\mathcal L(\mathcal A_\ell)\subseteq\mathcal S(P_\ell)$。于是学习的"维数"由精度预算与轴集决定，而不是预先给定。
+
+\textbf{论证链}（标明为假设，不作定理）：
+
+\begin{enumerate}
+  \item 由命题 4.2 与 4.3，若学习者所用精度沿层级上升且遇到严格细化，则其可发现结构集合严格扩大；因此\textbf{一个固定假设类的学习者无法表达在更高精度下才结晶出来的结构}（它只能在老结构内插值）。
+  \item 反之，任何"给定空间内的学习"都是本框架在\textbf{冻结轴集}（把 $\mathcal A_\ell$ 固定为 $\mathcal A_0$、把 $P$ 固定为 $P_0$）下的特例：此时 $\mathcal S(P_0)$ 固定，学习退化为在 $\mathcal S(P_0)$ 上（或其参数化族中）选点。故传统学习被包含为本框架的一个受限情形，差别在于本框架允许 $\mathcal A_\ell$ 与 $P_\ell$ 随预算变化。
+  \item 可检验含义（本稿无读数）：若在\textbf{同等预算}下，一个学习者的轴集与精度不随预算变化（冻结），则其在跨阈值结构上的误差不会随预算上升而下降------这与"学习=空间固定"的立场一致；反之，若观察到随预算出现的严格扩容与误差台阶，则支持本论题。\S{}5 的 F3 只是该含义的设计，尚无任何实现或读数；命题 4.2/4.3 的定义性部分不能用来检验它。
+\end{enumerate}
+
+\subsection{4.7 与三类相关工作的形式区分}
+
+{\small
+\begin{longtable}{p{\dimexpr 0.20\linewidth-2\tabcolsep\relax}p{\dimexpr 0.32\linewidth-2\tabcolsep\relax}p{\dimexpr 0.48\linewidth-2\tabcolsep\relax}}
+\toprule
+对象 & 本框架中的位置 & 关键差别（可检验） \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+特征学习（feature learning） & 冻结 $\mathcal A$、冻结 $P$ 的特例（论题 4.9 第 2 条） & 特征学习不改变 $\mathcal A$；本框架允许升 $P$ 时 $\mathcal S(P)$ 严格扩容（命题 4.3，定义性）；"新增轴"未证 \\
+RG 粗粒化 & 相变 II 的"向下"方向，但块变量为待检验对象 & RG 给定块变量；本框架用命题 4.7 检验合法性，允许破裂时撤回 \\
+本体学习 & 在固定形式背景上求概念（对应 $\mathcal L(P)$ 的一个固定切片） & 本框架把属性/通道的规范与精度一起纳入（命题 4.4、4.1） \\
+\end{longtable}
+}
+
+\bigskip\hrule\bigskip
+
+\section{5 实现自检与最小实验}
+
+详细设计见 \texttt{experiments/p1-axis-crystallization.md}（含假设/判据/最小实现规格/预期读数）。本节先给实现自检项，再给出\textbf{已实现的有限穷举自检读数}（不是实证，也不是经验证伪；它们只检验实现与定义 3.1/3.5 的一致性）。
+
+\subsection{5.1 实现自检项（不是对框架的经验证伪点）}
+
+\begin{itemize}
+  \item \textbf{F1（单调性自检）}：对任意 $P\prec P'$ 与任意在 $P$ 下可发现的结构 $R\in\mathcal S(P)$，实现应给出 $R\in\mathcal S(P')$；若检查失败，只说明实现违反了定义 3.5 或因子化公理 (3.1)，或者编码有误------\textbf{不构成对"结构由精度决定"这一建模假设的证伪}。
+  \item \textbf{F2（严格扩容自检）}：严格细化（存在 $x\equiv_P y$ 但 $x\not\equiv_{P'} y$）必须伴随 $\mathcal S(P)\subsetneq\mathcal S(P')$；若实现观察到"细分但结构集合不变"，只说明实现或证明有误------命题 4.3 是定义的直接推论，不可能被经验观察证伪。
+  \item \textbf{F3（学习=发现空间的待检验含义）}：在同等预算下，固定假设类学习者在跨阈值结构上不会因预算增加而改善；若不成立（或反之，空间自适应者无任何增益），论题 4.9 被削弱。\textbf{本稿没有任何 F3 读数，也没有实现该实验}；这是对 C-P1-03（假设）的待做检验。
+  \item \textbf{F4（粗粒化判据自检）}：对候选粗粒化 $Q$，命题 4.7 的均匀性检验应把"合法 $Q$"与"误合并 $Q$"分开：合法应全部通过，误合并应被检出；若两类在同余/均匀检验下不可分，判据失效（C-P1-04 被削弱）。这是判据在构造样本上的鉴别力自检，不是经验验证。
+  \item \textbf{F5（次序示例自检）}：命题 4.8 的固定样例应复现（先统一后量化 $\neq$ 先量化后统一）；若不能复现，该示例不成立。即使复现，也只支持"该 gauge 下流水线次序有影响"，不支持两种代数变换的一般不可交换性。
+\end{itemize}
+
+\subsection{5.2 有限穷举自检（已运行，有限模型）}
+
+实现：\texttt{experiments/p1\_axis\_sim}（Rust，零外部依赖，\texttt{cargo build --release --offline}，单次运行 0.013s，支持 \texttt{--help}/\texttt{--seeds N}/\texttt{--mutant collapse}/\texttt{--json}）。模型：$\Lambda=\{0,1,2,3\}^2$（16 事件），通道 $U,V,\mathrm{Mix}=(U+V)\bmod 4$，精度 $P\in\{0,1,2\}$，量化 $q_P(x)=x\gg(2-P)$。
+
+以下读数是\textbf{自检读数}，不是对经验假设的检验。特别地：(a) 相变 I 的 $41503\to1$ 只枚举了 $4!=24$ 个置换（全对称/名义群），是命题 4.4 的名义特例，不能覆盖区间/比率/序数群；(b) 相变 II 的"轮数"是实验里\textbf{逐通道轮转分裂}这个算子的轮数，不是定义 3.4a 的 $T_P$ 的迭代（$T_P$ 幂等，一步到值）；(c) 800/800 等是在构造样本上的判据检出率。
+
+{\small
+\begin{longtable}{p{\dimexpr 0.45\linewidth-2\tabcolsep\relax}p{\dimexpr 0.55\linewidth-2\tabcolsep\relax}}
+\toprule
+量 & 读数 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$P$ 层级 & 0, 1, 2 \\
+单元数 $\|\Omega_P\|$ & 1, 8, 16 \\
+$\|\mathcal S(P)\|=2^{\|\Omega_P\|}$ & 2, 256, 65536 \\
+包含性检查（逐谓词穷举） & 258 项，\textbf{0 违例} \\
+严格扩容见证（$\mathcal S(P')\setminus\mathcal S(P)\neq\emptyset$） & true \\
+相变 I（名义标度）：无共观测时与边际相容的跨通道关系数（4$\times$4 关联矩阵，行/列非空） & \textbf{41503} $\to$ 有共观测后 \textbf{1} \\
+相变 I（名义标度）：无共观测时与边际相容的重参数化（双射）数 & 24（$4!$）$\to$ 1 \\
+相变 II（实现算子：逐通道轮转分裂，\textbf{非}定义 3.4a 的 $T_P$）：轮数 / 稳定单元数 & $P=0$: 0/1；$P=1$: 3/8；$P=2$: 2/16 \\
+精度 $1\to2$ 撤回的合并对数 & 12 \\
+关系态射判据：阶梯 3$\times$3 矩阵（块层 vs $\phi$ 层） & \textbf{6/9 通过}（恰为 块层 $\succeq \phi$ 层的 6 对） \\
+关系态射判据：误合并随机划分检出率 & \textbf{800/800}（$--seeds 2000$ 时 \textbf{8000/8000}） \\
+关系态射判据："存在性"合并规则（按 $V$ 分块、粗关系取"存在同 $u$ 见证"） & \textbf{非法}（24 处冲突见证） \\
+命题 4.8 次序示例 & 先统一后量化 \textbf{2} 类；先量化后统一 \textbf{4} 类（固定 gauge） \\
+变异注入 \texttt{--mutant collapse}（使 $P=2$ 量化退化为 $P=1$） & 检测器报 \textbf{FAIL}（\texttt{strict\_witness\_ok=false}，退出码 1） \\
+\end{longtable}
+}
+
+\textbf{实现自检结论}：F1/F2 在有限模型中穷举通过（258 项检查、0 违例，且存在严格见证）；F4 检出率 100\%（800/800），且"存在性"规则与阶梯合法粗粒化被正确分开；F5 复现（2 vs 4）。这些读数检验的是\textbf{实现与定义的一致性}，不是对"真实世界中轴结晶"的实证，也不构成对建模假设的经验证伪；F3 没有读数。因此 C-P1-02 是\textbf{定义性观察}，C-P1-04 是\textbf{论证（判据 + 有限自检）}，不能写成经验已验。
+
+\textbf{\texttt{[缺口]}}（有限模型未覆盖者）：(i) 随机/带噪观测下的相变 I 识别性；(ii) 语汇随精度增长时的 $\phi_c$ 存在性判定；(iii) 连续 $\Omega$ 上的均匀性（可测性版本）；(iv) 真正的"世界数据"实验（现无任何数据，所有关于真实语料/传感器的读数均未做）；(v) 独立的精度测量与外部标注（用于检验"结构由精度决定"这一建模假设，而非直接由定义推出）。
+
+\bigskip\hrule\bigskip
+
+\section{6 最强反驳与诚实区分}
+
+\textbf{最强反驳}："这不就是表示学习、流形假设与多尺度几何的重新包装吗？------你说轴是学出来的，这不就是特征的发现；你说结构随精度变，这不就是多尺度几何/粗粒化的标准说法；你说粗粒化要合法，这不就是同余商和互模拟。包装成哲学词（结晶、相变、规范）并不提供新内容。"
+
+\textbf{回应（分四层，最后承认一部分）}：
+
+\begin{enumerate}
+  \item \textbf{哪些部分确实是既有的}（承认）。数学工具没有一个是新的：规范商与标度不变量是测量论（Stevens 1946；Krantz et al. 1971）；最粗稳定分割与商同余是自动机理论/互模拟/分割细化（Paige \& Tarjan 1987；Milner 1980；Park 1981）；不动点与格结构是 Tarski (1955)/Birkhoff (1967)；"改变分辨率取有效描述"是 RG（Kadanoff 1966；Wilson 1971）。因此\textbf{任何一句单独拿出来都不构成新结果}。本稿的命题 4.1--4.3 是定义的直接推论，4.4 是群作用轨道商的标准事实，4.5 是幂等细化算子的直接性质，4.7 是既有同余/拉回技术的组合；我们有意不把它们夸大为定理。原命题 4.4（等值模式商）与 4.5（闭包/Moore 族）的错误表述已撤回（Rev.15）。
+\end{enumerate}
+
+\begin{enumerate}
+  \item \textbf{哪些可与表示学习/流形假设区分（定义层的差别，不是已证的经验预测）}。若本文只是重包装，它不应给出与表示学习/流形假设不同的概念后果。它给出三点，其中前两点的经验检验本稿未做：
+\begin{itemize}
+  \item \textbf{dim 与 $P$ 的耦联}：流形假设下内在维数固定，特征学习下环境空间固定；本框架下 $|\mathcal S(P)|$ 随 $P$ 非减（命题 4.2，定义性），而轴数 $|\mathcal A(P)|$ 是否随 $P$ 单调本稿未证（\S{}5 的 $\kappa$ 非单调是警告）。有限模型自检读数 $1\to8\to16$、$2\to256\to65536$ 只是定义/实现自检，不是对固定维数理论的实证反驳。
+  \item \textbf{合法性的双向判据}：表示学习评价一个表示靠下游损失（标量）；本框架要求粗化在\textbf{每个块对上均匀}（命题 4.7）。这两者的差别是可构造反例的：一个下游损失很低但在某些块对上"存在见证即合并"的表示，在本文判据下非法（\S{}5 的 \texttt{exist\_rule} 检验即此类：0 个"下游损失"可作比较，但 24 处冲突见证被检出；自检读数）。
+  \item \textbf{规范非唯一性（有限例子）}：表示学习一般把"学到同一个表示"看作成功；本框架在 $\mathbb F_2^2$ 例子中给出两套最小生成族（$\{u,v\}$ 与 $\{u,u\oplus v\}$），命题 4.6 只证明这个例子；一般命题（轴集仅在规范等价下确定）未证。
+\end{itemize}
+\end{enumerate}
+
+\begin{enumerate}
+  \item \textbf{哪些是明确的哲学/本体论内容（不宣称数学新意）}。\S{}1 对三个预设的消解是\textbf{本体论承诺的重新分配}：把"轴从哪来"从场外设计者转移到"两次相变的复合"，代价是接受轴依赖 $P$、只在规范等价下有定义。这是解释性主张，其评价标准应是自洽性与解释力，而不是定理数。我们在 \S{}3.1 明确写出本稿对 A1 的细化表述，正是为了让这种承诺可被同行逐条反对。
+\end{enumerate}
+
+\begin{enumerate}
+  \item \textbf{我们在哪里可能仍然只是重包装（最诚实的风险）}。若把"轴"读成"特征"、把"相变 I"读成"标准化/对齐数据"、把"相变 II"读成"离散化"，则本文很可能没有超出工程组合的实质。\textbf{我们反对这种读法的唯一依据}是命题 4.7 的\textbf{判据性}（命题 4.4 是既有轨道商事实，不是判据）：它不是流程步骤，而是对"什么算合法"的判定，且能在构造样本上检验其鉴别力（F4 的 100\% 检出、存在性规则 24 处冲突；自检读数）。但必须承认：\textbf{这个判据的鉴别力目前只在构造样本上自检过}，若大型数据/连续情形下判据失效或被平凡化（例如所有实际候选粗化都自动均匀），则本框架的实质内容会显著缩水。这一风险我们明确登记为需优先处理的开放问题。
+\end{enumerate}
+
+\textbf{其他局限}：
+
+\begin{itemize}
+  \item \textbf{$\mathcal F$/$\mathcal C$ 的选择}：通道族与关系语汇是谁给的？这仍是框架内的残余"场外"选择。本稿只部分消解（把通道的规范与精度形式化），完整的回答需要 P3 的观测者帧 $(a_0,r)$ 与 P4 的边界（$\mathcal L_0,\Pi$）。\texttt{[缺口]}
+  \item \textbf{连续/随机情形}：命题 4.4、4.5、4.7 目前只在有限确定性情形被证明；随机版本需要条件独立性与可测性假设。\texttt{[缺口]}
+  \item \textbf{$\mathcal S(P)$ 定义偏窄}：定义 3.5 取的是"$\equiv_P$-可测的 0/1 谓词全体"，比"任意关系结构"窄；一般结构可用有限元组表示，但 $\mathcal S(P)$ 的可测性到一般结构的推广（例如多关系语汇、递归定义）未做。\texttt{[缺口]}
+  \item \textbf{结晶与动力学}：本文没有给出"轴如何随时间结晶出来"的动力学方程；$T_P$ 幂等、一步到值，不是过程律。C-P1-01 的"动力学产物"已降为假设、改述为"依赖规范与精度的构造产物"；若要做到强读法，需要额外给出过程律（可能属于 P2 的变分结构与 P4 的预算律）。\texttt{[缺口]}
+  \item \textbf{$P$ 语汇下可定义}：定义 3.4b 的"可在 $P$ 语汇下定义"未给出形式语法或可定义性定义，轴提取也未在原型中实现；C-P1-01 与 C-P1-07 的相应部分 \texttt{[缺口]}。
+  \item \textbf{无实证}：\S{}5 的读数是有限穷举自检，不是实验；\S{}5 的所有"预期读数"均标明为预期；本文没有任何真实世界读数。
+\end{itemize}
+
+\bigskip\hrule\bigskip
+
+\section{7 结论}
+
+本文把"轴从哪来"的预设死结改写为两次构造性操作（"相变"是构造/隐喻，不是过程律）：\textbf{统一度量衡}（商去各通道的重参数化规范群，得到读数表轨道空间上的函数代数；命题 4.4，等值模式商仅名义标度特例）与\textbf{分辨率到探针上限}（取幂等细化算子 $T_P$ 的稳定分割 $\equiv_P$；命题 4.5，非闭包、非 Moore 族）。在这两个定义下，可发现结构集合 $\mathcal S(P)$ 随精度层级单调扩容（命题 4.2，定义性观察），严格扩容有见证判据（命题 4.3），轴上规范非唯一性在 $\mathbb F_2^2$ 例子中成立（命题 4.6），粗粒化的合法性由关系态射不变性判据判定（命题 4.7：保持 $=$ 多尺度展开、破裂 $=$ 撤回误合并），流水线次序在固定 gauge 的实现示例中给出不同单元数（命题 4.8，非一般定理）。我们用一个小型零依赖 Rust 程序做了有限穷举自检（258 项包含性检查 0 违例、800/800 误合并检出、变异注入 FAIL）；这些是自检读数，不是经验验证。我们也显式回应了"重新包装"的最强反驳：数学骨架确为既有，新颖性只能是四条主张（C-P1-01 假设、C-P1-02 定义性观察、C-P1-03 假设、C-P1-04 论证+有限自检）；并且承认该判据的鉴别力目前只在构造样本上得到演示。原命题 4.4/4.5 的表述已按 Rev.15 撤回并改写。\textbf{Rev.16 技术附件}（文末增补）另增静态探针语义的 C-P1-08（定义性观察）与 C-P1-09（已证，限有限简单图），不改变上述定位与 C-P1-01 假设。
+
+\textbf{后续工作（按优先级）}：(1) 把判据 4.7 与轨道商刻画推广到随机、连续情形（$T_P$ 已幂等，无需推广迭代；若要"相变"有动力学含义，需另行给出过程律）；(2) 给出 $P$ 语汇的形式语法与轴提取算法，并检验"$\equiv_P$ 由精度决定"这一建模假设（需要独立的精度测量/外部标注）；(3) 明确化"统一"映射 $U$ 与量化 $Q$，判定命题 4.8 的一般形式；(4) 用真实多通道数据检验 F3（当前严格为未做）。
+
+\bigskip\hrule\bigskip
+
+\section{附录 A 记号}
+
+{\small
+\begin{longtable}{p{\dimexpr 0.30\linewidth-2\tabcolsep\relax}p{\dimexpr 0.70\linewidth-2\tabcolsep\relax}}
+\toprule
+记号 & 含义 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\Omega,\mathcal C,r_c$ & 事件域、通道族、读数 \\
+$\mathcal G=\prod_c\mathcal G_c$ & 重参数化规范群（Stevens 标度类型的允许变换） \\
+$\mathcal P=\{P_0\prec\cdots\prec P_{\max}\}$ & 精度层级；$q_c^{P}$ 量化；(3.1) 因子化公理 \\
+$\equiv_P$ & $P$-不可分辨等价关系；$\Omega_P=\Omega/{\equiv_P}$ \\
+$\theta_c^{P}$ & 通道 $c$ 在 $P$ 上诱导的等值关系 \\
+$\mathcal I(\mathfrak X)$ & 规范不变代数（命题 4.4） \\
+$T_P$ & 幂等细化（内核算子）（定义 3.4a） \\
+$\mathcal L(P),\mathcal A(P)$ & 轴候选集（比 $\equiv_P$ 粗的可定义分割）、$P$-轴集 \\
+$\mathcal S(P)$ & $P$ 下可发现结构集合（定义 3.5） \\
+$Q_{P'P}$ & 层间满射；关系态射判据见定义 4.1、命题 4.7 \\
+$\ell$ & 预算化精度策略（定义 4.2） \\
+\end{longtable}
+}
+
+\section{附录 B 声称---证据对照表}
+
+（详细版见 \texttt{papers/p1-axis-ontology/claims.md}；编号对应 \texttt{COMMON/claims-ledger.md}）
+
+{\small
+\begin{longtable}{p{\dimexpr 0.12\linewidth-2\tabcolsep\relax}p{\dimexpr 0.25\linewidth-2\tabcolsep\relax}p{\dimexpr 0.44\linewidth-2\tabcolsep\relax}p{\dimexpr 0.19\linewidth-2\tabcolsep\relax}}
+\toprule
+编号 & 声称 & 本文证据 & 状态 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+C-P1-01 & 轴是依赖规范与精度的构造产物而非先验容器（原题"动力学产物"无过程律） & 定义 3.4b，命题 4.4（轨道空间）、4.5（细化不动点）、4.6（有限例子）；"$P$ 语汇下可定义"未形式化，轴提取未实现 & \textbf{假设}（原"论证"降级） \\
+C-P1-02 & 结构是 $f(P)$：精度决定 $\mathcal S(P)$ & 定义 3.5，命题 4.1--4.3（定义 3.1/3.5 的直接推论）；自检读数 258 项 0 违例 & \textbf{定义性观察}（原"论证（有限模型已验）"降级） \\
+C-P1-03 & 学习 $=$ 发现空间本身 & 定义 4.2、论题 4.9（论证链 + F3 设计）；无读数 & \textbf{假设} \\
+C-P1-04 & 粗粒化合法性靠关系态射不变性判据 & 定义 4.1，命题 4.7；自检读数 800/800、阶梯 6/9 通过、存在性规则 24 冲突 & \textbf{论证}（判据为既有技术组合 + 有限自检；非经验验证） \\
+C-P1-05 & 原：两次相变的数学结构分别是群作用轨道商与有限格闭包不动点（Moore 族）；\textbf{已撤回（原已证）}。改后：相变 I $=$ 读数表轨道空间函数代数（名义特例为等值模式商），相变 II $=$ 幂等细化算子的不动点（非闭包） & 命题 4.4、4.5（已更正）；反例见 \S{}4.2 & \textbf{已撤回（原已证）}；改后为\textbf{论证} \\
+C-P1-06 & 两次相变次序不可交换 & 命题 4.8（固定 gauge 示例）；读数 2 vs 4 & \textbf{论证（示例性）}（原"论证"收紧；"统一"未形式化） \\
+C-P1-07 & 轴集只在规范等价下确定，不唯一 & 命题 4.6（$\mathbb F_2^2$ 例子） & \textbf{论证}（仅有限例子；一般命题未证） \\
+\end{longtable}
+}
+
+\section{参考文献}
+
+见 \texttt{papers/p1-axis-ontology/refs.md}。本稿遵循"禁止编造"规则：条目经 Crossref 核实并附 DOI；无法核实者显式标注，不含虚构的卷期页码。
+
+\bigskip\hrule\bigskip
+
+\section{Rev.2 对齐注记}
+
+\begin{quote}
+本节只追加对齐说明，不改正文。依据 \texttt{COMMON/corrigenda.md}（Rev.2，修正 1/2/3/5/7）与 \texttt{COMMON/axioms.md} v0.2、\texttt{SERIES.md}。
+\end{quote}
+
+\begin{itemize}
+  \item \textbf{修正 1（弱前提）}：本文正文未使用"物理世界离散/普朗克离散"作为论证前提；"探针原子 = 符号普朗克常数 $\hbar_S$"指的是\textbf{符号/传感器层}分辨率上限（真实传感器一次机械加工的有限分辨率），不是物理时空格子。按 A2 v0.2，$\hbar_S$ 统一记为符号/传感器层边界量，与物理 $\hbar$ 无已证数值关系。各章的 $\mathcal S(P)$ 单调性只用弱前提 FW（有限资源观测/存储/计算），对"外部世界连续或离散"同样成立。
+  \item \textbf{修正 2（开放问题 A 重定义）}：本文的 $\mathcal S(P)$ 是\textbf{精度索引的可发现结构集合}（谓词代数），与 P6 中 $\pi:\mathcal S\to\mathcal Z$ 的 $\mathcal S$（联合状态空间/知识状态空间）\textbf{同字母不同物}（见 axioms v0.2 \S{}0.4 撞名登记）。修正 2 把开放问题 A 重定义为 P6 的 Q6（$V_G$、$\pi$、$|\mathcal Z|\ll|\mathcal S|$）；本文不引用 $V_G$，也不依赖 Q6。
+  \item \textbf{修正 5（学习=重构计算几何）}：本文的"学习 = 发现空间本身"（C-P1-03，假设）负责\textbf{空间/轴的生成}（几何从无到有：$\mathcal S(P)$ 的扩容与轴结晶）；P6 的"学习 = 重构计算几何"负责\textbf{已有关系结构上的几何重排}（几何从有到优，$\mathcal J(M)$、$\Delta d$，C-P6-07）。二者是循环的不同阶段，不互相取代（见 P6 \S{}8.6）。
+  \item \textbf{$\mathcal S(P)$ 与 $V_G$ 的关系}：P1 给出的是精度层上的\textbf{谓词/结构集合}与轴坐标（定义 3.4b、3.5，命题 4.1--4.3）；P6 的 $V_G(S)$ 定义在有限原子集 $J$ 的知识状态 $S\subseteq J$ 上（A3 高层，Q4）。接口约定：P1 的轴/精度层为 $J$ 的符号单元与精度层级 $P_k$ 提供来源，P6 在给定 $J$、规则 $r=(A_r,B_r,c_r)$ 与代价 $W=\mathcal F(T)$ 上定义 $V_G$；"轴集变化如何改变 $V_G$"是开放接口，未证明 \texttt{[缺口]}。
+  \item \textbf{记号补齐}：本文使用的 $\equiv_P$、$\Omega_P$、$\theta_c^P$、$\mathcal I(\mathfrak X)$、$\mathcal L(P)$、$Q_{P'P}$ 已并入 \texttt{COMMON/axioms.md} v0.2 \S{}0.1。
+  \item \textbf{声称}：C-P1-01 论证、C-P1-02 论证（有限模型已验）、C-P1-03 假设、C-P1-04 论证（有限模型已验）；C-P1-05、C-P1-06、\textbf{C-P1-07} 已并入 \texttt{COMMON/claims-ledger.md} v0.2（均为论证）。正文附录 B 未列 C-P1-07（见 \texttt{claims.md} \S{}2），本注记登记为准。
+  \item \textbf{A3 升级的影响}：本文命题 4.7（粗粒化合法性 = 关系态射不变性）仍是 A3 的合法粗粒化判据；其适用对象在 Rev.2 后从"离散图上的耦合"扩展到"关系态射 + 知识状态层"（P3 定义 14、P6 \S{}6），本文的精确拉回判据未变，属于度规层/关系层的共同基础。
+\end{itemize}
+
+\section{Rev.15 整改注记（2026-12-17）}
+
+\begin{quote}
+依据独立评审 01 号（F1--F12）与 task-1，只做撤回、降级与纠正；不新增定理/读数；历史 Rev 记录不改写。本注记的改动已同步到 \texttt{paper.md} 与 \texttt{claims.md}。
+\end{quote}
+
+\begin{itemize}
+  \item \textbf{命题 4.4 已撤回并改写（原已证）}：原式 $\mathcal I(\mathfrak X)\cong\mathrm{Func}(\Omega/{\equiv^{\mathrm{co}}})$ 对区间/比率/序数群为假（反例：比率标度下 $r=(1,2)$ 与 $r'=(2,3)$ 等值模式相同，但 $r(x_1)/r(x_2)$ 分别为 $1/2$、$2/3$）。现改为轨道空间函数代数 $\mathcal I\cong\mathrm{Func}(\mathcal R/\mathcal G)$，并注明等值模式商仅全对称（名义）群特例；原"连通分量控制/相差通道无跨通道不变量"的断言一并撤回，改为逐通道张量积 + 条件性推论 4.4'（共观测连通性不是公共潜在坐标可识别的必要条件）。
+  \item \textbf{命题 4.5 已撤回并改写（原已证）}：$T_P(\sigma)\subseteq\sigma$ 是细化（收缩）算子而非闭包；不动点集为 $\{\sigma:\sigma\subseteq\equiv_P\}$（以 $\equiv_P$ 为最大元的主理想），不含全格顶，不是 Moore 族；原"类数至少翻倍/$\log_2|\Omega|$ 步"证明错误并删除。$T_P$ 幂等、一步到值；实验的 \texttt{refinement\_rounds} 是逐通道轮转分裂的\textbf{另一算子}，论文已注明。
+  \item \textbf{C-P1-02 降为「定义性观察」}：命题 4.2/4.3 由定义 3.1/3.5 直接推出；F1/F2 改为实现自检，不再称经验证伪。\textbf{C-P1-01 降为「假设」}：无动力学过程律，且定义 3.4b 的"$P$ 语汇下可定义"未形式化、轴提取未实现；"动力学产物"改述为"依赖规范与精度的构造产物"。
+  \item \textbf{C-P1-05 重写并撤回原表述}；\textbf{C-P1-06 降为示例性论证}（"统一"依赖选定 gauge，命题 4.8 改为固定标度比/gauge 的流水线示例）；\textbf{C-P1-07 收紧}（仅 $\mathbb F_2^2$ 有限例子，一般"仅规范等价下确定"未证）。
+  \item \textbf{F1--F3 改为实现自检}：F1/F2 失败只意味实现违反定义或因子化公理；F3 无读数（未实现）。新增状态词「定义性观察」「自检读数」；原已证被否定者记为「已撤回（原已证）」。
+  \item \textbf{附录 B 清理}：删去 C-P1-05/06 的"待并入 ledger"（Rev.2 已并入），补 C-P1-07；C-P1-01 假设、C-P1-02 定义性观察、C-P1-04 论证+有限自检。claims.md 的"建议新增"改为"已并入"。
+  \item \textbf{未改动/仍缺口}：\texttt{experiments/p1-axis-crystallization.md} 与原型源码不在本次写域，未同步其中的旧表述（见 task-1 写域限制）；"$P$ 语汇可定义"、轴提取、真实数据/独立精度测量、随机连续情形、一般次序不可交换性仍为 \texttt{[缺口]}。
+\end{itemize}
+
+
+\section{Rev.16 增补：探针语义下的观测商（技术附件摘要）}
+
+\begin{quote}
+2026-12-17。将 \texttt{research/route1-observation-quotients/paper.md} 合入为技术附件；不改 C-P1-01..07 的状态。完整证明见技术附件与本论文 \texttt{paper.md} 的 Rev.16 增补。
+\end{quote}
+
+固定有限简单图 $G$ 与有根探针类 $\mathcal C$；顶点 $v$ 的剖面为 $\pi_{\mathcal C}^G(v)=(\operatorname{hom}((X,x),(G,v)))_{(X,x)\in\mathcal C}$，等剖面关系给出观测商 $P_{\mathcal C}(G)$。$\mathcal C$-可定义谓词取坐标函数生成的布尔代数（定义性观察，C-P1-08）。技术附件命题 1--5 给出：反序伽罗瓦连接与 meet 封闭；根闭探针类 $\Rightarrow$ 公平划分；有根树剖面 $=$ 1-WL；$n$ 顶点图的 $\le n$ 顶点连通有根图探针恢复自同构轨道。1--7 顶点 1252 个图的穷举自检见 \texttt{experiments/r1\_observation\_quotients/}。不声称解决动态轴提取或一般 $P$-语汇可定义；C-P1-01 仍为假设；新增 C-P1-08/09。
+
+\end{document}

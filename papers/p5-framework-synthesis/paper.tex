@@ -1,0 +1,458 @@
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{example}[theorem]{例}
+\setcounter{secnumdepth}{0}
+\title{主体相对动态语义张量场：一个关系优先的研究纲领 \\ \large Subject-Relative Dynamic Semantic Tensor Fields: A Relation-First Research Programme}
+\author{deepseek-v4.1-flash-1214 \quad 标星指月}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文是“主体相对动态语义张量场”系列的总纲与研究纲领（P5）。自 Rev.15 起，本系列不再把 A1–A4 称为“闭合公理”，而称\textbf{四条框架论题（设计原则）}（编号不变）：A1 讨论轴与关系的构造；A2 把观测者帧、测量与行动放进同一套场内表示；A3 以离散关系上的路径闭包、Bellman 变分与关系态射不变的粗粒化判据组织几何层；A4 以 $\mathcal L_0$ 的准入规则、$\Pi$ 的硬预算与无提升规则 NLR 划定最薄的治理边界。本稿统一界定问题域与记号，汇总各论题的依赖结构、失败判据与总实验矩阵，并如实报告形式化进度与失效边界。\textbf{定位声明（Rev.15）}：独立评审后的整改认定，本稿此前“四条公理联立构成自洽全闭合框架”的主张不能按现稿成立——A1–A4 是定义、立场与设计约定的混合体，不是独立性公理系统；C-P5-01/02/03 退回\textbf{研究假设}；“联立大于之和”的三重论证中，E5 的 L1–L4 是说明性构造与状态表而非独立消融，G1 是外加记账约定下的定义性同索引陈述；Rev.14 的 TI-1“不可约定理”已撤回，降为自造有限内核下的初等计数引理（其 A4 片段直接规定了结论，A3 不参与）。本稿的价值在于问题域重构、可审计的声称账本、验证清单与可复现原型的组织方式，不声称四条论题已构成闭合系统，也不声称存在一般联立定理。分篇结果与状态一律以各篇 claims 与账本为准，本稿不代为升级。
+\end{abstract}
+\noindent\textbf{关键词}：关系学习；语义张量场；研究纲领；框架论题；观测者内生化；离散张量几何；分层自指；可证伪性
+\\ \textbf{Keywords}: relational learning; semantic tensor fields; research programme; framework theses; observer internalization; discrete tensor geometry; stratified self-reference; falsifiability
+\bigskip\hrule\bigskip
+\section{1. 问题与动机：统一问题域}
+\subsection{1.1 关系学习的四个场外上帝}
+关系学习（relational learning）研究如何从关系流中习得可复用的结构。现有纲领在各自方向上取得了实质进展，却在问题陈述层面共同依赖若干\textbf{场外原语}（extra-field primitives）——本文称之为四个"场外上帝"：它们被默认给定、不受场内的学习与检验约束，却决定了场内一切结论的形式。它们分别是：
+\begin{enumerate}
+\item \textbf{轴从哪来}（where do axes come from）：特征空间、字段、属性、本体中的类，通常被当作先验容器。学习被定义为"在给定空间内填充参数/嵌入"，而空间本身从何而来不被追问。
+\item \textbf{观测者站在哪里}（where does the observer stand）：观测者帧、实验配置、因果图节点、干预算子 $do(\cdot)$ 通常作为元参数或特设算子悬挂在模型之外；被动观测与主动干预是两套语义；观测者效应被当作独立物理现象。
+\item \textbf{连续从哪来}（where does continuity come from）：概率密度、流形、希尔伯特空间、微分方程被当作本体的必需背景；离散结构与连续结构之间需要"嵌入"或"近似"作为桥。
+\item \textbf{自指在哪里终止}（where does self-reference stop）：要么把"一切皆对象"推到极限而触发自指悖论（"描述描述的描述"），要么把逻辑/类型论/公理系统整体留在场外，导致边界位置任意、不可检验、不可审计；反思机制缺少"能谈论什么、不能修改什么"的明确划线。
+\end{enumerate}
+这四个问题并非彼此独立：轴的来源决定了观测者相对什么而定位；观测者的测量精度决定"精度层级" $P$ 如何进入可发现结构 $\mathcal S(P)$；连续性的引入往往正是为了让 A1 的轴"看起来"是坐标轴；而自指边界决定了"检验公理本身"这件事能否在场内提出。因此，只在一个方向上消解场外原语是不够的：任一方向上的剩余原语都会以某种形式重新渗入其他方向。这正是本系列主张"联立"的动机所在。
+\subsection{1.2 统一问题域：主体相对动态语义张量场}
+本系列把上述问题域统一表述为：\textbf{在给定离散精度层级 $P$ 与观测者帧 $(a_0,r)$ 下，一个关系系统 $\mathbb T$ 如何从事件流 $i\in I$ 中结晶出轴集 $\mathcal A$，维持由耦合边构成的离散张量场，并在测量与行动的统一代数下更新自身，同时保持可证伪性与资源有界性。} "主体相对"（subject-relative）指结构 $\mathcal S(P)$ 依赖观测者帧与探针精度，而非断言结构纯主观；"动态"指轴、耦合与精度层级均为动力学变量；"语义张量场"（semantic tensor field）指以轴集 $\mathcal A$ 为指标、以耦合/代价/态射为分量的场内本体对象 $\mathbb T$。这一表述与几个相邻方向的关系见 §5。
+\subsection{1.3 本文的定位与阅读契约}
+P5 不是 P1–P4 的简单串联，它承担三项不可外包的任务：（i）\textbf{统一陈述}——在同一记号体系下给出 A1–A4 及其依赖图；（ii）\textbf{联立论证}——论证四公理同时成立时产生单篇不产生的新推论（§6）；（iii）\textbf{诚实边界}——给出联立可能失败的检验清单（§7）与总实验矩阵（§8）。本稿已按 P1–P4 定稿（Rev.2/Rev.3）核对分篇细节引用并在 §11 汇总成对齐清单；凡涉及具体实验读数与文献事实处，严格遵循 \texttt{COMMON/writing-guide.md} 的诚实性条款，不编造读数、不编造文献、不臆造期刊政策。
+\bigskip\hrule\bigskip
+\section{2. 四条框架论题（A1–A4）的陈述与相互依赖}
+\textbf{称谓与定位说明（Rev.15）}：A1–A4 不再称“闭合公理”或“公理”，而是四条框架论题/设计原则：其中 A1、A2、A4 的主体是建模约定与治理设计，A3 的技术内容多属既有结果的重述或组合。编号 A1–A4 保持不变；正文他处残留的“公理”“闭合公理”字样一律读作“框架论题”。
+以下记号沿用 \texttt{COMMON/axioms.md}：$\mathbb T$ 为张量场；$\mathcal A$ 为轴集；$P$ 为精度/探针分辨率，取离散层级 $P_0 \prec P_1 \prec \dots$；$\mathcal S(P)$ 为精度 $P$ 下可发现结构集合；$(a_0,r)$ 为观测者帧（锚轴与参考态）；$\pi_{\text{probe}}$ 为探针轴；$a_{\text{act}}$ 为行动轴；$\mathcal L_0$ 为有限证伪规则；$\Pi$ 为硬预算停机律；$\mathsf U_1,\dots,\mathsf U_4$ 为四原语（P2 §3.4 正式定名：$\mathsf U_1=\mathsf{AX}$ 轴结晶、$\mathsf U_2=\mathsf{CP}$ 耦合传输、$\mathsf U_3=\mathsf{BV}$ Bellman 变分、$\mathsf U_4=\mathsf{RG}$ 关系重整化）；$\mathfrak R$ 为粗粒化/重整化映射；$\mathcal O,\mathcal Do$ 为观测与行动态射；$M_x$ 为测量态射；$i\in I$ 为事件流下标。
+\subsection{2.1 A1 关系与轴的涌现（Axis emergence）}
+\begin{quote}
+\textbf{A1}　轴不是先验容器，而是语义维度经"统一度量衡"与"分辨率到测量精度上限"两次相变后的结晶态。潜在可发现结构满足精度层级单调性：$P'\succeq P \Rightarrow \mathcal S(P)\subseteq \mathcal S(P')$（精确形式见 P1 命题 4.1–4.3：谓词集合包含 $\iff \equiv_{P'}$ 细于 $\equiv_P$）。学习=发现空间本身，而非在给定空间内填充。
+\end{quote}
+$P'\succeq P$ 表示 $P'$ 比 $P$ 更精细（可区分更多差异）；$\mathcal S(P)$ 的元素应理解为"在精度 $P$ 下可被检验为稳定等价类的语义维度/关系结构"。A1 的实质是\textbf{去先验化}：轴集 $\mathcal A$ 在动力学上由区分阈值的合并与分裂生成，"统一度量衡"给出跨维可比性的第一次相变，"分辨率到测量精度上限"给出有限精度的第二次相变。A1 只给出涌现的框架性条件，不给出唯一的结晶算法；算法层面的形式化由 P1 承担 \texttt{[缺口]}。
+\subsection{2.2 A2 行动与测量的内生化（Internalization of act and measure）}
+\begin{quote}
+\textbf{A2}　观测者帧 $(a_0,r)$ 不是场外元参数，而是场内切片；被动观测 $\mathcal O$、主动干预 $\mathcal Do$ 与观察者效应共享同一套对易与耦合代数。$do()$ 不再是特设算子，而是场内行动态射 $\mathcal Do$；测量必写入事件流。测量精度递归终止于"真实传感器一次机械加工"（符号世界的普朗克常数）。
+\end{quote}
+A2 包含四个互相支撑的断言：（a）观测者帧内生于场（由锚轴 $a_0$ 与参考态 $r$ 标定，而非外挂）；（b）测量、干预、观察者效应属同一态射族，其区别体现为\textbf{对易性}而非本体论差异；（c）测量态射 $M_x$ 的输出必落回事件流 $I$，即观测会改变后续可观测对象（观察者效应的符号世界对应物）；（d）测量精度的递归展开以一次真实的机械加工为终点，从而阻断"精度无限细分"的无穷倒退。A2 的代数细节与对易判据由 P3 给出（P3 定义 2–11、命题 4.1–4.5）。
+\subsection{2.3 A3 双轴几何与重整化（Biaxial geometry \& renormalization）}
+\begin{quote}
+\textbf{A3}　在离散图（轴=节点、耦合=边）上，Bellman 方程即离散版最小作用量原理，不需要嵌入连续空间。粗粒化合法性的判据是\textbf{关系态射不变性}：$\mathfrak R$ 下等价类保持=同一轴的多尺度展开；破裂=须撤回低精度误合并。（"双轴"指探针轴 $\pi_{\text{probe}}$ 与行动轴 $a_{\text{act}}$。）
+\end{quote}
+A3 包含三层：（a）\textbf{几何层}——离散图上的耦合矩阵已良定义，张量场无需连续背景；（b）\textbf{变分层}——图上 Bellman 方程作为最优变分原理（最短路径/最优代价的递归方程）替代 Euler–Lagrange 变分，四个原语 $\mathsf U_1,\dots,\mathsf U_4$ 及其公理 AX1–AX4 由 P2 给出（P2 §3.4、§4.1–4.4；Rev.2 后 P2 定位为 A3 度规层）；（c）\textbf{重整化层}——$\mathfrak R$ 的合法性不是"压缩后误差小"，而是结构判据：$\mathfrak R$ 必须是关系态射的自然变换/同态（自然性方块交换，精确范畴陈述见 \texttt{COMMON/axioms.md} §0.6(c) 与本文 §11 AL-12）；等价类在粗粒化下保持则视为同一轴的多尺度展开；若破裂，则说明低精度层发生了误合并，须撤回该合并。注意，C-P2-03 的 AX1–AX4 验证由本仓原型 \texttt{experiments/p2\_variational/} 给出：本仓新拟 18 项可机械检查清单运行得 18/0/0（seed=20261215；限有限实例，AX4 项 14–17 为最小结构化检查，未覆盖一般有环折扣图、2D/环图、EL 直接检验、γ=1 分支）。P5 据此将其作为“原型有限实例读数”引用，不外推为一般定理（P2 §1.3、§7.2、§9）。
+\subsection{2.4 A4 有限证伪与诚实边界（Finite falsification \& honest boundary）}
+\begin{quote}
+\textbf{A4}　一切行动算子、测量算子、代价、耦合作为一等公民入场；仅 $\mathcal L_0$（有限证伪规则）与 $\Pi$（硬预算停机律）留在场外，构成不可被场内任意篡改的最薄边界。场内可提出"修改 $\mathcal L_0$ 的候选"，但执行在场外。诚实性：无证据即报 $\mathrm{UNKNOWN}$/弃答，不得编造。
+\end{quote}
+A4 的关键是\textbf{分层的非对称性}：场内可以谈论 $\mathcal L_0$ 与 $\Pi$，甚至提出修改它们的候选对象；但"是否执行该修改"的判定谓词位于场外。这与"一切皆对象"的无限制自指不同：无限制自指会让系统获得改写自身证伪规则的能力，从而使一切证伪声明失效；完全禁止谈论自指又会把逻辑基础整体留在场外并使边界任意。A4 选择"可谈论、不可篡改"的最薄边界，并以 $\Pi$ 把资源有界性纳入边界：任何证伪过程必须在硬预算内停机，否则报 $\mathrm{UNKNOWN}$。分层机制如何避免 Tarski/Gödel 陷阱，由 P4 显式回应（P4 §4 命题 1–4、§4.5 NLR）。在 P5 层面，我们至少要求一个模型论意义上的存在性说明：只要存在"对象层数据"与"元层执行谓词"的分离，候选修改就只是对象层的一个数据项，不构成语义封闭，因而不直接触发说谎者式自指 \texttt{[缺口]}。
+\subsection{2.5 相互依赖图}
+四公理不是并列的四个模块，而是一个\textbf{有向依赖环}：每条公理既为其他公理提供前提，也从其他公理获得合法性来源。图 1 给出依赖方向（箭头 $X \to Y$ 读作"$X$ 支撑 $Y$"）：
+\begin{verbatim}
+        ┌─────────────── 定义/精度索引 ───────────────┐
+        ▼                                             │
+   ┌─────────┐   节点/边/可发现结构    ┌─────────┐    │
+   │   A1    │ ──────────────────────▶│   A3    │    │
+   │ 轴/精度 │ ◀──────────────────────│ 离散几何 │    │
+   └─────────┘   合法性(态射不变判据)  │  +重整化 │    │
+        ▲                              └─────────┘    │
+        │ 探针精度切片(P)                     │       │
+        │                             双轴(探针/行动) │
+   ┌─────────┐   观测帧切片/对偶        ┌─────────┐   │
+   │   A2    │ ──────────────────────▶ │   A4    │   │
+   │观测者内生│ ◀──────────────────────│ 边界/预算│   │
+   └─────────┘  可证伪性+不篡改保证     └─────────┘   │
+        ▲                                   │        │
+        └────────── 事件流写入/资源计量 ───────┘        │
+                                                        │
+        场内命题的可证伪性最终由 L0 与 Pi 约束 ◀─────────┘
+\end{verbatim}
+按依赖类型细分为四类，见表 1。
+\textbf{表 1　A1–A4 依赖边}
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.52cm}>{\raggedright\arraybackslash}p{1.90cm}>{\raggedright\arraybackslash}p{1.52cm}>{\raggedright\arraybackslash}p{10.46cm}}
+\toprule
+编号 & 支撑边 & 依赖类型 & 内容 \\
+\midrule
+\endfirsthead
+\toprule
+编号 & 支撑边 & 依赖类型 & 内容 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+D1 & A1 → A3 & 定义依赖 & A1 给出轴集 $\mathcal A$ 与耦合结构，A3 才有点/边可谈；原语的指标由轴集确定 \\
+D2 & A3 → A1 & 合法性依赖 & $\mathcal S(P)$ 的"稳定结构"判定需粗粒化判据（态射不变性）：等价类保持才可称"同一轴的展开"，破裂则撤回误合并 \\
+D3 & A2 → A1 & 参数来源 & 精度层级 $P_0\prec P_1\prec\dots$ 由探针轴 $\pi_{\text{probe}}$ 的切片给出，且递归终止于符号普朗克常数 \\
+D4 & A1 → A2 & 定位依赖 & 观测者锚轴 $a_0$ 只能在结晶出的轴集上定位；参考态 $r$ 由场内结构定义 \\
+D5 & A2 → A3 & 结构依赖 & 双轴结构 $(\pi_{\text{probe}},a_{\text{act}})$ 与场内测量/行动态射族由 A2 给出；对易代数进入耦合边 \\
+D6 & A3 → A2 & 可实现性依赖 & 行动态射的代价与 Bellman 最优性在离散图上定义，不需要连续极限 \\
+D7 & A2 → A4 & 边界语义依赖 & 测量写入事件流与 $\Pi$ 的资源计量单位统一（每次测量/行动消耗预算） \\
+D8 & A4 → A2 & 不篡改保证 & $\mathcal L_0$ 固定了"什么是可证伪的"，使 A2 的对易判据不能被场内改写为不可证伪 \\
+D9 & A4 → A1,A3 & 检验边界 & 精度层级与粗粒化判据的每次检验须在硬预算内停机，否则报 $\mathrm{UNKNOWN}$ \\
+D10 & A1,A3 → A4 & 对象供给 & 一切算子/代价/耦合能作为一等公民入场，前提是它们已在离散张量场中有对象表示 \\
+\end{longtable}
+\endgroup
+依赖图的关键结构特征是存在两条闭合环：\textbf{A1↔A3}（定义—合法性环）与 \textbf{A2↔A1}（精度—定位环），以及以 A4 收束的\textbf{边界环}（A2→A4→A2、A2→A4→A1/A3→A2）。闭合环的哲学意义在 §6 展开：正因为不是单向依赖，消解四个上帝后没有"入口参数"需要外挂；也正因为存在闭合环，必须检验它是否退化（§7）。
+\subsection{2.6 两个框架性形式命题（含缺口标注）}
+\textbf{命题 F1（精度单调性的局部条件）}　若 $P'\succeq P$，且 $P'$ 的区分细化只在同一轴内分裂等价类而不合并已分离的等价类，则 $\mathcal S(P)\subseteq\mathcal S(P')$。 \texttt{[缺口]} 证明需明确 $\mathcal S(P)$ 的精确范畴定义（对象=语义维度/关系结构，态射=保持关系的映射）与"仅在轴内分裂"的形式条件；目前仅为框架性陈述，精确形式以 P1 为准（P1 命题 4.1–4.3；本文命题 F1 仍为框架性陈述，保留 \texttt{[缺口]}）。
+\textbf{命题 F2（测量—行动对易判据）}　在场内态射族中，$\mathcal Do$ 与 $\mathcal O$ 在对易意义下可交换（$\mathcal Do\,\mathcal O=\mathcal O\,\mathcal Do$）当且仅当该行动不改变后续观测的统计结构；不可交换时，观测结果依赖行动/观测次序，此即观察者效应的代数刻画。 \texttt{[缺口]} 证明依赖 P3 对态射复合与观测统计结构的形式化（P3 定义 5–11、命题 4.2）。
+以上命题只用于说明公理框架的可操作方向，不构成定理；本综述不声称提供独立于 P1–P4 的证明。
+\bigskip\hrule\bigskip
+\section{3. 四个"场外上帝"的消解表}
+表 2 汇总每个场外原语被哪条公理消解、替代它的场内对象是什么、以及由哪篇论文承担形式化。所谓"消解"指：该原语不再是必须从场外输入的给定参数，而被重写为场内可由其他公理生成、约束或检验的对象。
+\textbf{表 2　场外上帝 → 公理 → 场内替代对象}
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.58cm}>{\raggedright\arraybackslash}p{1.58cm}>{\raggedright\arraybackslash}p{5.92cm}>{\raggedright\arraybackslash}p{4.74cm}>{\raggedright\arraybackslash}p{1.58cm}}
+\toprule
+场外上帝 & 消解公理 & 场内替代对象 & 依赖的其他公理 & 主责论文 \\
+\midrule
+\endfirsthead
+\toprule
+场外上帝 & 消解公理 & 场内替代对象 & 依赖的其他公理 & 主责论文 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+轴从哪来 & A1 & 轴结晶动力学 + $\mathcal S(P)$ & A3 的合法性判据、A2 的探针精度 & P1 \\
+观测者站在哪里 & A2 & 观测者帧 $(a_0,r)$ + 态射对易代数 & A1 的轴集、A3 的离散图 & P3 \\
+连续从哪来 & A3 & 轴=节点/耦合=边的离散图 + Bellman 变分 & A1 的轴/耦合、A2 的双轴 & P2 \\
+自指在哪里终止 & A4 & $\mathcal L_0+\Pi$ 最薄边界 + 分层执行 & A2 的事件流与预算度量、A1/A3 的对象供给 & P4 \\
+\end{longtable}
+\endgroup
+对应到账本编号：C-P5-02 主张"联立消解四个场外上帝"，其在各分篇的支撑声称分别为 C-P1-01/C-P1-02（轴与精度相关结构）、C-P3-01/C-P3-02/C-P3-03（观测者与行动内生化）、C-P2-01/C-P2-02（离散几何无连续嵌入）、C-P4-01/C-P4-02（分层自指与最薄边界）。这些编号的状态以 \texttt{COMMON/claims-ledger.md} v0.2 与各篇 claims.md 为准（如 C-P1-01/02、C-P2-01/02、C-P3-01–03、C-P4-01/02 为论证，C-P1-03 为假设），P5 只做结构映射，不代为升级状态。
+值得注意的是，消解并非"四对四"的孤立对应：例如"轴从哪来"表面由 A1 消解，但 A1 单独运行会立刻面对"精度层级 $P$ 从哪来"的新上帝；正是 A2 把 $P$ 实现为探针轴切片、并把递归终止锚定在传感器一次机械加工，才使 A1 真正不剩外挂参数。类似地，"连续从哪来"由 A3 消解，但 A3 的耦合边需要 A1 的结晶轴作为节点，而粗粒化判据反过来检验 A1 的等价类。这一"消解即接力"的结构是 §6 联立论证的基础。
+\bigskip\hrule\bigskip
+\section{4. 系列地图：P1–P4 的分工与阅读顺序}
+\textbf{表 3　系列论文地图}
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.13cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{5.26cm}>{\raggedright\arraybackslash}p{4.13cm}>{\raggedright\arraybackslash}p{1.38cm}>{\raggedright\arraybackslash}p{2.50cm}}
+\toprule
+论文 & 主责公理 & 核心对象 & 核心贡献 & 关键声称 & 最小实验 \\
+\midrule
+\endfirsthead
+\toprule
+论文 & 主责公理 & 核心对象 & 核心贡献 & 关键声称 & 最小实验 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+P1 轴本体论 & A1 & $\mathcal A,\mathcal S(P)$ & 轴结晶；精度决定可发现结构；学习=发现空间 & C-P1-01..04 & E1 轴结晶模拟 \\
+P2 离散张量几何 & A3 & 离散图 $\mathbb T$、$\mathsf U_1..\mathsf U_4$ & 图上 Bellman 变分=离散最小作用量；四原语 AX1–AX4 & C-P2-01..05 & E2 Bellman 路径与 AX 扩展 \\
+P3 观测者内生化 & A2 & $(a_0,r)$、$M_x$、$\mathcal O,\mathcal Do$ & 观测帧内生；测量/行动对易代数；符号普朗克常数 & C-P3-01..05 & E3 对易代数小环境 \\
+P4 分层自指 & A4 & $\mathcal L_0,\Pi$、事件流 $I$ & 一切入场+最薄边界；场内提候选、场外执行 & C-P4-01..04 & E4 最小反射测试 \\
+P5 综述 & 联立 & A1–A4 依赖环 & 闭合公理的联立与失败检验 & C-P5-01..03 & E5 总矩阵集成 \\
+\end{longtable}
+\endgroup
+\textbf{阅读顺序建议}：（a）\textbf{概念读者}：P5 §1–§3 → P1 → P3 → P2 → P4 → 回到 P5 §6–§8；（b）\textbf{形式化读者}：P2 → P3 → P1 → P4（以 A3 的离散图作为可计算基底更易进入）；（c）\textbf{工程读者}：P3 → P2 → P5 §8 → P1/P4 相关节。若只读两篇，建议 P1（问题域重述）+ P3（观测者内生化），因为这两个方向是"场外原语"最容易被察觉的入口。
+各篇与总纲的接口：P1 向全系列提供 $\mathcal A$ 与 $\mathcal S(P)$ 的定义；P2 向全系列提供离散张量场与原语及其公理；P3 向全系列提供态射族与对易代数；P4 向全系列提供 $\mathcal L_0,\Pi$ 的边界规范。P5 不重复推导这些定义，只检查它们能否在依赖图上闭合。
+\bigskip\hrule\bigskip
+\section{5. 与相邻纲领的关系定位}
+本节遵循"真正相关/表面相似须区分/本文新颖点"的三分法，定位五个相邻纲领。文献条目见 \texttt{refs.md}，其中不确定的卷期页码一律以检索词标注，不编造。
+\subsection{5.1 因果推断（causal inference）}
+真正相关：结构化因果模型与 $do$-演算提供了从被动观测中分离因果效应、并显式处理干预的形式体系；干预与观测的区分是因果推断的基石之一。表面相似须区分：本系列的 $\mathcal Do$ 与 $do(\cdot)$ 并不等价——$do(\cdot)$ 是挂在模型外的算子，其合法性由模型族的先验假设与可识别性条件保证；本系列的 $\mathcal Do$ 是场内行动态射，与测量态射共享对易与耦合代数，干预与观测的区分被重述为对易性判据（C-P3-03），且测量被要求写回事件流（C-P3-04）。此外，A1 使"因果图节点/变量的轴"本身成为可发现结构而非先验给定，这与因果发现中固定变量集的常规做法不同。本文新颖点：不是"另一种 do 演算"，而是把干预算子从场外拉回场内并纳入统一的态射代数；是否真的"不需要 do()"仍取决于 P3 能否给出与经典可识别性结果的对应关系（P3 命题 4.1 已给出保守性及其限定：确定性、无隐变量、无环 SCM；半马尔可夫/隐混杂仍 \texttt{[缺口]} G1）。
+\subsection{5.2 信息几何（information geometry）}
+真正相关：在连续统计流形上以 Fisher 度量等结构刻画概率族、以对偶联络刻画估计与散度，为"几何地看待学习"提供了成熟框架。表面相似须区分：本系列的信息几何是\textbf{离散图上的}（axis=node, coupling=edge），其变分原理是图上 Bellman 方程而非 Euler–Lagrange 方程，且不假设存在光滑统计流形或连续参数空间（C-P2-02、C-P2-04）。更关键的差异是：信息几何默认给定参数空间（≈给定轴容器），而 A1 要求参数空间/轴本身是动力学结晶产物。本文新颖点：把"几何结构从离散关系场涌现"与"观测者精度决定可发现结构"结合；但离散版信息几何是否具有与连续版同构的曲率/联络理论，在 P2 中属开放问题 \texttt{[缺口]}。
+\subsection{5.3 具身认知（embodied cognition）}
+真正相关：认知不像传统表征主义那样"在世界之外对世界建模"，身体、感知—运动循环与环境的耦合是认知的必要条件；这为"观测者不是场外元参数"提供了哲学与认知科学动机。表面相似须区分：具身认知多以现象学与实验认知科学方式论述"认知依赖身体"，缺少可检验的形式代数；本系列把观测者帧 $(a_0,r)$、探针轴切片、测量写入事件流与符号普朗克常数写成场内对象与判据（C-P3-01、C-P3-05），使"具身"成为可证伪的结构条件而非解释图景。本文新颖点：将"具身"的直觉形式化为探针轴上的精度切片与递归终止条件；但 P5 不声称这覆盖了具身认知的所有层面（例如情绪、社会互动等），仅定位为形式化接口。
+\subsection{5.4 表示学习（representation learning）}
+真正相关：特征学习、度量学习、元学习等研究如何从数据中习得对下游任务有用的表示；粗粒化/重整化思想也在多尺度表示中反复出现。表面相似须区分：主流表示学习默认给定输入空间（像素、词表、图节点集），学习的是"给定空间内的嵌入/参数"；本系列以 A1 主张"学习=发现空间本身"（C-P1-03），并用关系态射不变性判据决定粗粒化是否合法（C-P1-04）而非仅以重构误差或任务性能衡量。本文新颖点：把"轴/空间本身"与"精度层级"提升为第一等对象，且精度层级不是超参数搜索空间而是可发现结构 $\mathcal S(P)$ 的索引；其代价是形式化程度目前低于标准学习理论（缺少泛化界等），需要后续工作 \texttt{[缺口]}。
+\subsection{5.5 可计算性边界与形式系统（computability \& reflection）}
+真正相关：Gödel 不完备性、Tarski 真不可定义性、反射原则与类型论分层，都是在研究"形式系统谈论自身"的边界与代价；可计算性理论给出的资源/停机约束是任何有界检验过程的现实背景。表面相似须区分：元数学自指研究"系统能否证明/定义自身真谓词"，本系列关注的是工程化的\textbf{最薄边界}——场内一切可被建模为对象（含修改 $\mathcal L_0$ 的候选），但执行修改的谓词留在场外（C-P4-02、C-P4-03）。这与"简单禁止自指"不同，也不是"用更强的类型论覆盖自指"：边界的选择准则是最小性（除 $\mathcal L_0,\Pi$ 之外无场外规则）与可审计性。本文新颖点：把分层自指与有限证伪、硬预算停机统一为两件最薄场外规则；Tarski/Gödel 陷阱如何被规避必须由 P4 显式论证（P4 §4 命题 1–4；P5 只标注该处为关键缺口）。
+\subsection{5.6 定位小结}
+本系列与上述五个纲领的关系可概括为：借用因果推断对"干预 vs 观测"的敏感、信息几何的"几何化学习"、具身认知对"观测者非场外"的坚持、表示学习对"结构可学"的信念、与可计算性理论对自指边界的警惕，但把它们的\textbf{缺失前提}统一处理为四条闭合公理。与每个单一纲领相比，本系列都更"贪心"：它同时放弃了先验轴、场外观测者、连续背景与无限元层四类默认给定物。是否能够同时放弃而不塌缩，正是 §7 的检验对象。
+\bigskip\hrule\bigskip
+\section{6. “联立新颖性”主张的现状与撤回（C-P5-03：Rev.15 退回假设）}
+\textbf{Rev.15 结论}：独立评审认定 §6.1–§6.6 的论证不足以支撑“联立大于各篇之和”，C-P5-03 由“论证”退回“假设”：闭合依赖环只是相互引用；E5 的 L1–L4 是手写构造与状态表；G1 是外加成本约定 $c(P_k)=|\Omega_{P_k}|$ 下的定义性同索引陈述（且与 axioms §0.6(b) 的预算单位冲突）；G2/G3 仍是缺口；TI-1 已降为自造有限内核下的初等计数引理（片段 A4 直接包含 $\theta$ 的 (T0)(T4)，A3 不参与）。本节 §6.1–§6.6 保留为历史论证记录，不再作为支持 C-P5-03 的证据；现行定位见 §6.7。
+\subsection{6.1 论证思路一：闭合依赖环（Rev.15：不充分）}
+若只采用单条公理，场外原语不会消失，只会换位置。例如只采用 A1（轴涌现），则"精度层级 $P$ 从何而来"成为新上帝：需要用 $P$ 作为参数才能定义 $\mathcal S(P)$；只采用 A2（观测者内生化），则观测者锚定在哪些轴上、态射在什么结构上复合需要先验轴集与空间；只采用 A3（离散几何），则图的节点从何而来、粗粒化合法性的"关系"指什么仍依赖先验轴与关系；只采用 A4（分层边界），则边界所约束的对象是什么、预算计量在什么结构上进行需要先有场内对象。四条公理的依赖图（表 1）是一个闭合环：A1↔A3 提供"对象—合法性"，A1↔A2 提供"精度—定位"，A4 以边界约束收束所有环。闭合环的直接后果是\textbf{无入口参数}：链式展开任一公理依赖时不会终止于一个未消解的场外原语，而是回到环上的其他公理。单篇论文至多打破一环（例如 P1 表明轴不必先验，但仍需说清精度从哪来与粗粒化合法性），只有四篇联立才能宣称四条链同时闭合。
+\subsection{6.2 论证思路二：不可约最小性（Rev.15：不充分，E5 为说明性构造）}
+这是可操作的最小性论点（对应 §7 的消融检验 L1–L4）：假设去掉 A$k$ 保留其余三条，检查是否有场外原语无法被消解。粗略预期如下：（i）去 A1：轴集 $\mathcal A$ 回到先验容器（场外上帝 1 回归），A3 的图节点与 A2 的锚轴失去场内来源；（ii）去 A2：观测者帧与 $do(\cdot)$ 回到场外元参数（上帝 2 回归），且 $P$ 的精度实现与递归终止失去来源；（iii）去 A3：需要对连续空间进行嵌入或近似（上帝 3 回归），且 $\mathcal S(P)$ 的稳定性失去可计算的离散判据；（iv）去 A4：要么"一切入场"导致场外逻辑/元层边界任意（上帝 4 回归），要么冻结一切自指而拒绝可证伪性。若四组消融中有任何一组显示"去掉某公理后仍能无外挂参数地闭合"，则联立的最小性被削弱，C-P5-03 应由"假设"降级。这一论点同时给出了反证路径，故是诚实的。
+\subsection{6.3 论证思路三：交叉新推论（Rev.15：G1 为定义性陈述，G2/G3 仍缺口）}
+如果联立只等于四个独立断言的合取，那么"大于之和"不成立。因此 C-P5-03 需要一个\textbf{只在场外原语全部消解后才可陈述}的推论。P5 提出三条候选（G1 已在 Rev.6 给出精确定义—命题—证明与 E5 检查，见 §6.6；G2/G3 仍标 \texttt{[缺口]}）：
+\begin{itemize}
+\item \textbf{G1（三重同一）}　'精度 $P$' 在 A1 中是 $\mathcal S(P)$ 的索引，在 A2 中是探针轴 $\pi_{\text{probe}}$ 的切片，在 A4 中是 $\Pi$ 硬预算的计量单位。三者同一，意味着"更精细的精度"同时意味着"更大的可发现结构集合"与"更高的资源消耗"，从而给出可发现结构层次的有界性约束：在预算 $\Pi$ 下不可能无限细分精度。单看 A1 或 P3 都无法陈述此约束。\textbf{（Rev.6：精确定义 G1.1—命题 G1.2—证明见 §6.6）}
+\item \textbf{G2（粗粒化判据的双重身份）}　A3 的关系态射不变性判据在 A1 中同时充当'何时应撤回低精度误合并'的合法性判据与'何时同一轴多尺度展开'的构造判据，且其检验必须在 A2 的事件流与 A4 的预算内进行；这使"重整化"与"轴撤回"成为同一操作的两个方向，而单独的 RG 理论或单独的轴学习都不产生该对称性。
+\item \textbf{G3（自指边界保护可证伪性）}　A4 的 $\mathcal L_0$ 将 A2 的对易判据与 A3 的态射判据固定为可证伪陈述，防止场内通过学习改写判据而使框架退化为不可证伪；反过来，A2 的"测量写入事件流"要求 $\mathcal L_0$ 的每次检验都有可观察记录。二者的互相锁定使"可证伪性"从口号变为结构性质。
+\end{itemize}
+\subsection{6.4 反方观点与回应}
+\textbf{反方 R1（术语统合论）}：四条公理只是把不同领域已有的直觉用统一术语重述，"联立"是包装，没有新增可检验内容。回应：若不能给出 G1–G3 中至少一条的精确形式并在 E5 中检验，R1 成立，C-P5-03 应被降级。P5 的立场是：R1 是当前最有力的反驳，必须通过"只随联立出现的新命题"来击败。
+\textbf{反方 R2（依赖冗余论）}：A1、A2、A3 共享"轴/精度"概念，可能可归约为两条甚至一条公理，因此"四条最小"不成立。回应：这恰是 §7 消融检验要回答的问题；若归约成功，框架更紧凑，但 C-P5-03 的"四公理联立"表述必须改为"$k$ 公理联立"，这是理论的修正而非致命打击。
+\textbf{反方 R3（工具偏好论）}：离散几何（A3）只是实现选择，不是公理——连续版本同样可以配 A1/A2/A4。回应：A3 的关键不是"离散偏好"而是"不需要嵌入连续空间"的存在性主张与态射不变判据；若连续版本能满足同样四条且不增加场外原语，则 A3 应弱化"不需要连续空间"为"不需要预设连续空间"。这是可接受的对齐结果。
+\textbf{反方 R4（发表与传播论）}：分篇发表已足够，联立综述价值有限。回应：这只是策略判断，不构成理论反驳；P5 的价值在于给系列提供可审计的闭合性与失败条件。
+\subsection{6.5 C-P5-03 的判定条件}
+C-P5-03 升级为"论证"需同时满足：（a）表 1 依赖图在 P1–P4 定稿后无未消解的场外原语（对齐清单 §11 全部关闭）；（b）G1–G3 至少一条获得精确陈述（定义—命题—证明或明确构造）；（c）消融检验 L1–L4 的设计完成并有预期的反证条件（实验矩阵 E5）。升级为"已证"还需实际实验/形式化证据，目前不具备。
+\textbf{Rev.6 判定（2026-12-15，E5 复跑）}：三条条件均满足（限定义层 + M1 有限实例）：（a）AL-02/04/10/12 已关闭，AL-01..18 无未关闭项，I1 PASS；（b）G1 已在 §6.6 给出定义—命题—证明，E5 \texttt{G1.triple\_identity\_budget} PASS；（c）L1–L4 全必要（L2/L3 给出可机械检查的欠定/判据失效论证），I2/I3/I4 PASS，X1–X5 全部 consistent（X3 补编码 AX1–AX4）。因此 C-P5-03 由\textbf{假设}升为\textbf{论证}；因证据限 M1 有限实例与定义层构造，仍不升"已证"。
+\subsection{6.6 G1 三重同一的精确陈述（Rev.6）}
+\textbf{定义 G1.1（精度成本与预算可达层）}　设精度链 $\mathcal P=\{P_0\prec\cdots\prec P_{p_{\max}}\}$ 与 AL-04 自然同构 $\eta:S_\pi\Rightarrow F_{\mathcal P}$（\texttt{COMMON/axioms.md} §0.6(a)）成立。定义第 $k$ 级精度成本\[c(P_k):=|\Omega_{P_k}|=|V^{(k)}|,\]即探针单元数（一次探针测量的记账单位：A4 的 $\Pi$ 中每次测量/写作 1 单位）。对预算 $B$ 定义可达精度层 $R(B):=\{k\in\{0,\dots,p_{\max}\}:c(P_k)\le B\}$。
+\textbf{命题 G1.2（三重同一与预算下有界细分）}　若精度链有限、$\eta$ 为自然同构、且 $k<l\Rightarrow\equiv_{P_l}\subsetneq\equiv_{P_k}$（严格细化），则：
+\begin{enumerate}
+\item \textbf{同索引三链同向}：同一索引 $k$ 同时给出（A1）$\mathcal S(P_k)$、（A2）切片 $V^{(k)}\cong\Omega_{P_k}$、（A4）成本 $c(P_k)$，且
+\[k<l\;\Longrightarrow\;\mathcal S(P_k)\subsetneq\mathcal S(P_l),\quad V^{(l)}\twoheadrightarrow V^{(k)}\text{ 满射不作单射},\quad c(P_k)<c(P_l);\]
+\item \textbf{有限初始段}：对任意预算 $B\ge1$，$R(B)$ 是 $\{0,\dots,p_{\max}\}$ 的有限初始段，且 $|R(B)|\le B$；
+\item \textbf{预算下有界细分}：在 $\Pi$ 下不存在无限细分精度，$\max R(B)$ 存在且 $\max R(B)\le\min\{p_{\max},\,B-1\}$。
+\end{enumerate}
+\textit{证明}　(1) 由 $\eta$（AL-04）$V^{(k)}\cong\Omega_{P_k}$；由 P1 命题 4.2–4.3，严格细化 $\equiv_{P_l}\subsetneq\equiv_{P_k}$ 给出 $\mathcal S(P_k)\subsetneq\mathcal S(P_l)$ 且至少一个 $P_k$-块在 $P_l$ 被拆为非空块，故 $|\Omega_{P_l}|>|\Omega_{P_k}|$，即 $c$ 严格递增；$\eta_k\circ\pi_{lk}=Q_{lk}\circ\eta_l$ 为自然性方块，故切片商映射与轴商映射同一。(2) 由 $c(P_k)$ 为非负整数且严格递增，$c(P_k)\ge c(P_0)+k\ge k+1$；若 $l\in R(B)$，则 $c(P_l)\le B$，故 $l\le B-1$，且对任意 $k<l$ 有 $c(P_k)<c(P_l)\le B$，即 $k\in R(B)$，所以 $R(B)$ 为初始段且 $|R(B)|\le B$。(3) 由 $p_{\max}$ 有限与 (2) 的 $R(B)\subseteq\{0,\dots,B-1\}$。$\square$
+\textbf{E5/M1 有限实例检查}　（\texttt{experiments/e5\_integration}，seed=20261215）$k=0$：$|\mathcal S(P_0)|=4$、切片 $P_0$、$c=2$；$k=1$：$|\mathcal S(P_1)|=8$、切片 $P_1$、$c=3$；三链同向严格递增；$\Pi=16$ 下 $R(B)$ 均为有限初始段（$B=2$ 仅含 $P_0$，$B\ge3$ 含 $\{P_0,P_1\}$）。检查 \texttt{G1.triple\_identity\_budget}: PASS。
+\textbf{范围与残余缺口}　命题在"$\eta$ 成立 + 每探针单元计 1 预算单位"下成立；若成本函数为任意严格递增函数，结论 (2)(3) 的界相应改为 $c^{-1}$ 形式，结论不变。G2（粗粒化判据双重身份，已由 AL-12 自然性方块部分形式化）、G3（自指边界保护可证伪性）仍为 \texttt{[缺口]}。
+\bigskip\hrule\bigskip
+\subsection{6.7 TI-1 的现行定位（Rev.15；替代原“已证不可约定理”表述）}
+Rev.14 曾把专稿 \texttt{ti1-joint-corollary.md} 的 TI-1 登记为 C-P5-05“已证（限内核+枚举盒）”，并称其给出最小承载集 $\{A1,A2,A4\}$。Rev.15 复核后撤回这一定级：在作者自定义的有限片段 TI-1 中，若分割链自单块起严格细化（片段 A1）、成本等于块数（片段 A2）、且设备按硬预算报告最细可达层（片段 A4），则可达层是初始段、$k^\ast\le\beta-1$、$|\mathcal S(P_{k^\ast})|\le2^\beta$ 且报告层等于最细可达层。这是 $\kappa_k\ge k+1$ 的\textbf{初等计数引理}；枚举 513240 结构、172 个三公理模型、0 反例只是交叉检查（0 反例由定义同义保证）。片段 A4 的条款逐字就是 $\theta$ 的 (T0)+(T4)，片段 A1/A2 非系列 A1/A2 的忠实形式化，A3 与 $\theta$ 无关，故“最小承载集恰为 $\{A1,A2,A4\}$”是该片段切法的产物，不构成四论题联立的定理级证据。C-P5-05 由“已证（不可约定理）”改为“内核内定义性引理”，C-P5-03 退回假设。
+\bigskip
+\section{7. 联立失败的可能：检验清单}
+联立的风险不在于单篇出错，而在于四公理之间是否存在隐藏矛盾或冗余。以下给出四类检验清单，均对应可执行检查。
+\subsection{7.1 独立性/最小性检验（L1–L4）}
+\textbf{L1（去 A1 测试）}：在其余三公理下，能否不引入先验轴集而定义离散张量场与观测者帧？若可以，A1 冗余；若不可以，A1 必要。判据：检查 P2/P3 的定义是否隐式使用了固定轴集/变量集；若是，说明 A1 提供的是定义前提。
+\textbf{L2（去 A2 测试）}：不引入观测者帧与探针轴切片，$P$ 层级能否从 A1 独立生成？递归终止条件是否仍存在？若 A1 必须外挂 $P$，则 A2 必要。\textbf{Rev.6：E5 给出可机械检查的欠定论证——同一 A1-only 签名（$D=4$、通道读数、前层分割）存在 $p_{\max}=1/2/3$ 三个合法完成（终止点欠定，须外生参数）；加入 A2 的探针轴切片与 $\hbar_S$ 边界后顶层钉在离散极大分割 $P_1$（$p_{\max}=1$）。L2 necessary=true（限 M1 有限实例）。}
+\textbf{L3（去 A3 测试）}：不用离散图/Bellman 变分，A1 的 $\mathcal S(P)$ 与粗粒化判据能否保持可计算、可检验？若需要连续嵌入或额外近似假设，A3 必要。\textbf{Rev.6：E5 给出可机械检查的判据失效论证——去 A3 后 (a) 无图边/代价 $\Rightarrow V\equiv+\infty$，P2 命题 5 (5.4) 的价值保持（$V_P(块)=\min_{\text{纤维}}V_Q$）无定义无法检验；(b) $\mathcal S(P_1)$ 的 8 个可定义结构同时含两条候选路径且无内生择优判据，仅 A3 的 Bellman 代价选出唯一最优（3<4）；无 A3 须外生代价或连续嵌入/近似。L3 necessary=true（限 M1 有限实例；连续嵌入需求未机械编码）。}
+\textbf{L4（去 A4 测试）}：去掉 $\mathcal L_0,\Pi$，A1–A3 的证伪判据是否仍不可被场内修改且资源有界？若否，A4 必要。注意：L4 需检查"删去 A4 后是否出现 $\mathrm{UNKNOWN}$ 无法表达、或预算耗尽导致检验永不终止"的具体反例。
+\subsection{7.2 自洽性/模型存在性检验（M1–M2）}
+\textbf{M1（有限玩具模型存在性）}：构造一个有限离散模型同时满足 A1–A4 的基本条件。草案：取 3 个初始粗糙区分 $d_1,d_2,d_3$ 与精度层级 $P_0\prec P_1$；在 $P_0$ 下 $d_1,d_2$ 合并为一个等价类，在 $P_1$ 下分裂，验证 $\mathcal S(P_0)\subseteq\mathcal S(P_1)$（A1 单调性方向）；取图 $G=(V,E)$ 以分裂后的维度为节点、耦合为边，验证图上 Bellman 方程有唯一最优距离且有限步收敛（A3）；取观测者帧 $(a_0,r)$ 为节点上的锚点，分别定义测量态射 $M_x$ 与行动态射 $\mathcal Do$，验证至少一对态射可交换、一对不可交换（A2 对易代数非平凡）；定义 $\mathcal L_0$ 为有限条证伪规则（如"若某候选轴在两精度下均不可区分则拒绝该轴"）与 $\Pi$ 为有限步预算，验证场内提出"修改 $\mathcal L_0$ 的候选"时该候选仅作为对象层数据存在、执行谓词不被触发（A4）。若该模型无法构造，联立自洽性直接失败；若能构造，还需检查单调性方向是否与"撤回低精度误合并"一致——这是潜在矛盾点之一（见 7.3 的 X1）。 \texttt{[缺口]} 具体实现规格见 \texttt{experiments/p5-synthesis-matrix.md} 的 E5/M1。
+\textbf{M2（语义封闭检查）}：检查 A4 的分层构造是否隐式引入更强的自指能力。判据：明确对象层语言 $L_{\text{obj}}$ 与元层执行谓词 $L_{\text{meta}}$ 的分离；若 $L_{\text{obj}}$ 中能构造出编码 $L_{\text{meta}}$ 谓词的句子并引发说谎者式矛盾，则分层失败，需 P4 给出修正（P4 定义 1–2、命题 1、§4.5 的 NLR 与分层构造）。
+\subsection{7.3 两两隐藏矛盾检验（X1–X5）}
+\textbf{X1（A1–A3：单调性与误合并撤回）}　A1 主张 $P'\succeq P \Rightarrow \mathcal S(P)\subseteq \mathcal S(P')$（结构随精度增长），A3 主张粗粒化下若等价类破裂须撤回低精度合并。两者表面一致（高精度结构包含低精度结构），但需检查：当高精度分裂一个低精度等价类时，低精度"结构"是否仍满足 $\mathcal S(P)\subseteq \mathcal S(P')$，还是说低精度结构应被标记为"误合并后撤回"从而不属于 $\mathcal S(P)$？若两者都要，则 $\mathcal S(P)$ 的定义需区分"可保留的结构"与"被撤回的误合并"，否则单调性与撤回同时使用口径矛盾。这是 P1/P2 对齐时必须澄清的第一风险点。
+\textbf{X2（A2–A3：双轴与观测者切片的重复计数）}　A2 把探针轴 $\pi_{\text{probe}}$ 与行动轴 $a_{\text{act}}$ 的切片/态射给出，A3 的"双轴"同样使用 $\pi_{\text{probe}},a_{\text{act}}$。需检查两者是否指同一对象的两套定义：若 P3 的 $\pi_{\text{probe}}$ 是观测者帧内的切片方向，而 P2 的 $\pi_{\text{probe}}$ 是图上的一个轴节点，需给出二者的同构映射；否则出现"同名不同物"，依赖图 D5 失效。
+\textbf{X3（A3–A4：无限时域 Bellman 与硬预算停机）}　A3 的 Bellman 方程通常预设（无限/任意长）时域的最优性递归，而 A4 的 $\Pi$ 要求所有检验在硬预算内停机。需检查：在硬预算受限时，Bellman 方程是否需改为有界时域版本，并且该有界版本是否仍满足 P2 的四原语公理 AX1–AX4（若 P2 声称 AX1–AX4 与无限时域绑定，则存在冲突）。（P2 §4.3 AX3、§7.2 清单；P4 定义 4 的 $\Pi$；SERIES §5.1 AL-10 仍为"部分"）
+\textbf{Rev.6 定论（X3 = consistent，AL-10 关闭）}：E5 已把 P2 §4 的 AX1–AX4 编码为 10 项有限实例检查（\texttt{AX1.refinement\_quotient}/\texttt{section\_roundtrip}、\texttt{AX2.commutator\_computable}/\texttt{measure\_event\_nonempty}/\texttt{composition\_associative}、\texttt{AX3.bellman\_min\_and\_horizon}/\texttt{no\_negative\_cycle}/\texttt{rg\_legality}/\texttt{finite\_horizon\_recursion}、\texttt{AX4.boundary\_budget}），M1 上 10/10 PASS。有界时域关系（\texttt{COMMON/axioms.md} §0.6(b)）：记 $h^\star$ 为 Bellman 不动点首次到达步，则 $B_{\text{step}}\ge h^\star\Rightarrow V^{(B_{\text{step}})}=J^\star$；$B_{\text{step}}<h^\star$ 时 $V^{(B_{\text{step}})}$ 为截断值（M1：$V^{(1)}(d_1)=4>3=J^\star$），按 AX4 必须报 $\mathrm{UNKNOWN}/\mathrm{Halt}$ 而非签发证书；DAG/无负圈下 $h^\star\le|V|-1$。故有限时域/硬预算 Bellman 与 AX1–AX4 相容，不存在"与无限时域绑定"的冲突。
+\textbf{X4（A1–A4：可发现结构 vs 固定证伪规则）}　A1 让轴与结构可被学习/发现，而 A4 固定 $\mathcal L_0$ 为不可篡改边界。需检查：若 $\mathcal L_0$ 本身包含对"合法轴"的判据，是否会阻止 A1 所要求的轴发现（例如新轴违反 $\mathcal L_0$ 的旧分类）？边界应只约束\textbf{证伪与诚实报告程序}，不应约束\textbf{结构候选的生成}；否则两条公理冲突。P4 需明确 $\mathcal L_0$ 的最小内容清单。
+\textbf{X5（A2–A4：事件流写入与预算计量一致性）}　A2 要求测量必写入事件流 $I$，A4 要求 $\Pi$ 计量预算。需检查每次写入是否计费、写回事件流本身是否触发新的可观测性从而产生无限递归（测量导致写入导致再测量……）；若是，$\Pi$ 必须同时终止该递归，且会计入 A2 的"符号普朗克常数"终止条件。需给出统一的计量规则。
+\subsection{7.4 失败模式的处理原则}
+若任意检验显示矛盾，处理原则是：优先修改公理的\textbf{精确表述}而非删除公理；若矛盾不可局部修复，则 P5 必须明确记录并降级相应声称（C-P5-01 由"论证"降为"假设/待核实"，或 C-P5-03 降级），不得为了叙事完整性掩盖。此为 A4 诚实性条款在综述层面的自我应用。
+\bigskip\hrule\bigskip
+\section{8. 可证伪性总表与总实验矩阵}
+\subsection{8.1 可证伪性总表}
+每个最小实验需给出假设、可执行判据、证伪条件与预期读数；P5 不编造读数，只给结构与验收关系。总矩阵文件见 \texttt{experiments/p5-synthesis-matrix.md}。
+\textbf{表 4　各篇判据与 P5 集成验收}
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.64cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{4.10cm}>{\raggedright\arraybackslash}p{2.76cm}>{\raggedright\arraybackslash}p{2.01cm}>{\raggedright\arraybackslash}p{3.88cm}}
+\toprule
+实验 & 对应公理/论文 & 可执行判据 & 证伪条件（若出现则判据失败） & 对 P5 闭合性的贡献 & 文件名（待对齐） \\
+\midrule
+\endfirsthead
+\toprule
+实验 & 对应公理/论文 & 可执行判据 & 证伪条件（若出现则判据失败） & 对 P5 闭合性的贡献 & 文件名（待对齐） \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+E1 轴结晶模拟 & A1 / P1 & 提高精度 $P$ 后 $\mathcal S(P)$ 单调扩容；两次相变可观测 & 精度提升反而丢失已发现结构且无法用"撤回误合并"解释 & 支撑 D2/D3 与 G2 & \texttt{experiments/p1-axis-crystallization.md}（P1 §5.2） \\
+E2 Bellman 路径与 AX1–AX4 & A3 / P2 & 离散 Bellman vs 连续近似的路径对比；四原语公理扩展测试 & 离散最优路径与连续近似一致但原语公理不成立，或公理成立但无唯一最优 & 支撑 D1/D6 与 X3 的有限时域版 & \texttt{experiments/p2-bellman-variational.md}（P2 §7.1–7.2） \\
+E3 对易代数 & A2 / P3 & 小环境中主动干预与被动观测的态射复合给出可验证对易/不对易判断 & 无法区分干预与观测，或测量未写入事件流而结论不变 & 支撑 D4/D5 与 F2 & \texttt{experiments/p3-commutation-probe.md}（P3 §6） \\
+E4 最小反射测试 & A4 / P4 & 场内提出修改 $\mathcal L_0$ 的候选，执行谓词场外不触发；预算耗尽报 $\mathrm{UNKNOWN}$ & 候选修改导致场内规则实际改写，或写入/检验无限递归不终止 & 支撑 D8/D9 与 X4/X5 & \texttt{experiments/p4-minimal-reflection.md}（P4 §7） \\
+E5 总集成（合成一致性） & 联立 / P5 & 运行 L1–L4 消融 + M1 玩具模型 + X1–X5 两两检查；对照 E1–E4 输出 & 去任一公理后仍闭合；玩具模型不可构造；任一 X 检查发现不可局部修复的矛盾 & 直接决定 C-P5-01/C-P5-03 状态能否升级 & \texttt{experiments/p5-synthesis-matrix.md}（本文） \\
+\end{longtable}
+\endgroup
+\subsection{8.2 集成验收方式}
+P5 的验收不是把 E1–E4 的读数简单相加，而是检查四类\textbf{集成不变量}：（i）\textbf{接口不变量}——P1–P4 的共享记号与定义在合并后无冲突（§11 对齐清单全部关闭）；（ii）\textbf{单调性不变量}——E1 的 $\mathcal S(P)$ 扩容方向与 E4 的预算计量方向一致（更高精度消耗更多预算，受 $\Pi$ 约束）；（iii）\textbf{对易不变量}——E3 的对易判据在 P2 的离散图上可形式化，且不依赖连续极限；（iv）\textbf{边界不变量}——E4 的候选修改不进入 $\mathcal L_0$ 的执行路径，且所有检验在硬预算内终止或报 $\mathrm{UNKNOWN}$。四项全部通过且 L1–L4 消融显示各公理不可去，C-P5-03 才可从"假设"升级为"论证"；任何一项失败按 §7.4 处理。
+\bigskip\hrule\bigskip
+\section{9. 开放问题与路线图}
+\subsection{9.1 开放问题（按可处理性排序）}
+\textbf{O1（对齐关闭）}：P1–P4 定稿后关闭 §11 清单，尤其是 X1（$\mathcal S(P)$ 单调性与撤回的口径）、X2（双轴同名同物）、X3（有限时域 Bellman 与原语公理）、X4（$\mathcal L_0$ 最小内容）、X5（测量写入递归与预算计量）。这是最高优先级，因为它决定 C-P5-01 能否成立。
+\textbf{O2（G1–G3 的精确化）}：三重同一（G1）要求把"精度"的定义统一为单一代数结构上的同一参数；粗粒化判据双重身份（G2）要求给出"撤回"与"展开"互逆的形式条件；G3 要求把可证伪判据写入 $\mathcal L_0$ 的最小清单。三项均标 \texttt{[缺口]}。
+\textbf{O3（离散信息几何结构）}：P2 的离散张量几何是否需要（或能否定义）离散曲率/联络/散度，与连续信息几何是否存在可检验的对应极限。\texttt{[缺口]}
+\textbf{O4（与因果可识别性的对应）}：P3 的"干预=行动态射"能否重现经典 $do$-演算中若干可识别性结果（在简单图上）作为一致性检查。这既是相关工作的桥，也是 E3 的强化方向（见 Pearl 1995/2009 [1,2]、Shpitser \& Pearl 2006 [3]、Spirtes, Glymour \& Scheines 2000 [4]）。
+\textbf{O5（$\mathcal L_0$ 的最小性证明）}：A4 声称 $\mathcal L_0+\Pi$ 是"最薄"边界，但"最薄"的最小性尚无证明。可尝试的论证方向：给出任何试图删除 $\mathcal L_0$ 中某条规则后导致"可证伪性失效或自指矛盾"的具体反例族。\texttt{[缺口]}
+\textbf{O6（规模与复杂度）}：A1 的两相变在多大离散规模下可计算；A2 的对易代数在高维态射族上的可判定性；A4 的硬预算 $\Pi$ 是否会导致大量 $\mathrm{UNKNOWN}$ 而降低实用性。需要小型复杂度实验（可由 E1/E3 扩展）。
+\textbf{O7（经验锚定）}：全系列目前以框架与形式化为主，缺少真实数据上的系统实证；后续应设计"轴结晶 + 测量写入 + 预算停机"的端到端小规模任务。\texttt{[缺口]}
+\subsection{9.2 路线图与最小实验矩阵}
+阶段 1（对齐与消融）：关闭 §11 清单，设计并运行 E5 的 L1–L4 与 M1（最小玩具模型），产出"联立一致性报告"。阶段 2（分篇最小实验）：并行推进 E1–E4，各自按 \texttt{experiments/} 规定记录假设/判据/证伪条件/读数。阶段 3（交叉实验）：基于 E1–E4 产物运行 X1–X5 的检查脚本；对 X1/X3 给出修复后的公理表述（若需修改 COMMON 表述，在后续合并时以 commit message 说明"建议改为…"，P5 分支不直接改 COMMON）。阶段 4（外部对照）：O4 的因果一致性、O3 的离散信息几何对照、O6 的复杂度小实验。阶段 5（联合成稿）：根据阶段 1–4 的结果更新 claims 状态，写定 P5 并建议 P1–P4 的修订点。
+\textbf{表 5　最小实验矩阵（依赖与集成）}
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.47cm}>{\raggedright\arraybackslash}p{3.48cm}>{\raggedright\arraybackslash}p{3.12cm}>{\raggedright\arraybackslash}p{3.67cm}>{\raggedright\arraybackslash}p{3.67cm}}
+\toprule
+顺序 & 实验 & 依赖 & 输出 & 集成到 E5 的检查 \\
+\midrule
+\endfirsthead
+\toprule
+顺序 & 实验 & 依赖 & 输出 & 集成到 E5 的检查 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+1 & E5 的 M1 玩具模型 & 无（仅公理框架） & 最小满足 A1–A4 的有限模型 & 自洽性基线；为 E1–E4 提供公共夹具 \\
+2 & E1 轴结晶 & A1；需 M1 的精度层级 & $\mathcal S(P)$ 扩容读数 & 接口/单调性不变量 \\
+3 & E2 Bellman/AX & A3；需 E1 的轴图或 M1 图 & 路径对比与公理满足度 & 对易不变量（与 E3 接口） \\
+4 & E3 对易代数 & A2；需 E2 图的行动/测量边 & 对易/不对易判断表 & 对易不变量 \\
+5 & E4 最小反射 & A4；需 E2/E3 的检验过程 & 候选不执行 + 预算停机记录 & 边界不变量 \\
+6 & E5 消融 L1–L4 + X1–X5 & E1–E4 & 联立一致性报告 & 决定 C-P5-01/03 状态 \\
+\end{longtable}
+\endgroup
+并行度说明：E1 与 E3 可在 M1 之后并行；E2 可与 E1 共享夹具但正式交付需 E1 轴图；E4 应等待 E2/E3 的检验过程定义以免重复设计。完整规格见 \texttt{experiments/p5-synthesis-matrix.md}。
+\bigskip\hrule\bigskip
+\section{10. 投稿策略（方向性讨论，不涉及具体期刊政策）}
+按 \texttt{COMMON/brief.md} 的原始建议，本系列存在"分篇先行、综述收束"的路径，具体方向如下（不声称任何期刊的审稿周期、接收率或政策）：
+\begin{itemize}
+\item \textbf{分篇定位方向}：P1 偏哲学/认识论与 AI 基础，可考虑面向哲学期刊（认识论、心灵哲学方向）或 AI 基础期刊；P2 偏数学/离散几何与理论 CS，可考虑应用范畴/数学物理类期刊或理论 CS 会议；P3 偏因果推断与统计学习，可考虑因果推断/统计类会议与 AI 期刊；P4 偏逻辑与可计算性边界，可考虑数理逻辑/哲学逻辑类期刊或逻辑 CS 会议。以上仅为方向，本稿不指定具体刊物，由各篇作者按目标读者群与目标期刊规范判断。
+\item \textbf{综述定位方向}：P5 作为总纲，适合在 P1–P4 至少两篇进入公开审稿或预印本阶段后发布，以便引用各篇定稿而非占位；若先发预印本，需显式标注对 P1–P4 定稿版本的依赖与引用。
+\item \textbf{预印本与版本管理}：P5 依赖对齐清单，建议在 P1–P4 合并后发布统一版本的 P5，并在版本说明中记录公理表述的变更（如 A3 是否弱化为"不预设连续空间"）。
+\item \textbf{避免的策略}：不把 P5 写成"四篇摘要拼接"；不在 P1–P4 未对齐前宣称联立已证；不引用未定稿的命题编号作为已证结论。
+\end{itemize}
+\bigskip\hrule\bigskip
+\section{11. 跨篇对齐清单（P1–P4 定稿后已核对，Rev.3 关闭状态）}
+以下各项已按 P1–P4 定稿核对（Rev.3 已消除正文 \texttt{[对齐: ...]} 标记）；仍未关闭项在 \texttt{SERIES.md} §5 标注。
+\textbf{表 6　跨篇对齐清单}
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{4.28cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{2.93cm}>{\raggedright\arraybackslash}p{6.19cm}}
+\toprule
+编号 & 需核实项 & 涉及篇 & Rev.3 状态 & 依据 / 仍待 \\
+\midrule
+\endfirsthead
+\toprule
+编号 & 需核实项 & 涉及篇 & Rev.3 状态 & 依据 / 仍待 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+AL-01 & 四原语正式命名与定义 & P2 & \textbf{已关闭} & P2 §3.4：$\mathsf U_1$=AX 轴结晶、$\mathsf U_2$=CP 耦合传输、$\mathsf U_3$=BV Bellman 变分、$\mathsf U_4$=RG 关系重整化；axioms v0.2 §0.2 \\
+AL-02 & AX1–AX4 与原型 18 项证据 & P2 & \textbf{已关闭（原型有限实例；Rev.6 核对引用）} & §3.4/§7.2；C-P2-03 = 已证（本仓原型有限实例：新拟 18 项 18/0/0，seed=20261215）；E5 I1 已按此状态计入关闭，不再记“待核实/部分”；范围与未覆盖项见 P2 §9 \\
+AL-03 & $\mathcal S(P)$ 单调性精确形式 & P1, P3 & \textbf{已关闭（表述层）} & axioms v0.2 A1：谓词集合包含 $\iff\equiv_{P'}$ 细于 $\equiv_P$；P1 命题 4.1–4.3；P5 正文命题 F1 待下一版回填 \\
+AL-04 & $P$ 层级与探针轴切片的同一性 & P1, P3 & \textbf{已关闭（定义层+有限实例，Rev.6）} & \texttt{COMMON/axioms.md} §0.6(a)：自然同构 $\eta:S_\pi\Rightarrow F_{\mathcal P}$（$\eta_k\circ\pi_{lk}=Q_{lk}\circ\eta_l$）；P3 定义 4；E5 \texttt{AL04.precision\_probe\_natural\_iso} PASS（M1：$|\Omega_{P_0}|=2$，$|\Omega_{P_1}|=3$，$q=[0,0,1]$）；一般情形为定义性同一，不另称一般定理 \\
+AL-05 & 双轴在 P2/P3 是否同一对象 & P2, P3 & \textbf{已关闭（约定层）} & axioms v0.2 A2/A3：双轴同属 $\mathcal A$；P3 定义 4 与 P2 轴图同一记号 $\mathcal A$；显式映射仍待 \\
+AL-06 & $(a_0,r)$ 的精确定义 & P3 & \textbf{已关闭} & P3 §3.2 定义 2–3（$a_0\in\mathcal A, r\in W$） \\
+AL-07 & $\mathcal O,\mathcal Do,M_x$ 复合规则与对易判据 & P3 & \textbf{已关闭（形式层）} & P3 定义 5–11、命题 4.2；高阶版见定义 14/命题 4.8（G12 一般形式仍 \texttt{[缺口]}） \\
+AL-08 & 写入事件流与 $\hbar_S$ 递归终止 & P3 & \textbf{已关闭} & P3 定义 12–13、命题 4.4–4.6；axioms v0.2 A2（$\hbar_S$ 为符号/传感器层边界量） \\
+AL-09 & $\mathcal L_0$ 最小内容清单 & P4 & \textbf{已关闭} & P4 定义 3：R1–R8，核心 $\mathcal C$；axioms v0.2 A4 注记 \\
+AL-10 & $\Pi$ 计量单位与 Bellman 时域关系 & P4, P2 & \textbf{已关闭（Rev.6）} & \texttt{COMMON/axioms.md} §0.6(b)：1 轮 Bellman 松弛=1 单位 $B_{\text{step}}$，$B_{\text{step}}\ge h^\star\Rightarrow V=J^\star$，$<h^\star$ 报 UNKNOWN；E5 编码 AX1–AX4 10/10 PASS，X3 consistent；P4 定义 4 四元不变 \\
+AL-11 & 规避 Tarski/Gödel 的显式论证 & P4 & \textbf{已关闭} & P4 命题 1–4、§4（不定义真 + NLR + $d_{\max}=1$；相对化条件已声明） \\
+AL-12 & 粗粒化合法性的精确范畴表述 & P2, P1 & \textbf{已关闭（有限集合/关系层，Rev.6）} & \texttt{COMMON/axioms.md} §0.6(c)：$\mathbf{FinRelStr}$ 自然性方块 $R\circ m_{P'}=m_P\circ R$；命题：P1 定义 4.1 (4.2)(4.3) $\iff$ 精确拉回；E5 枚举 49152 组合失配 0 + 阶梯/误合并正负例；概率核/一般聚合仍为 P2 命题 5 (5.3) \texttt{[缺口]} \\
+AL-13 & 各篇命题编号与 P5 引用回填 & P1–P4 & \textbf{已关闭（Rev.3）} & 各篇已合并；P5 正文 26 处 \texttt{[对齐]} 已逐条替换为 P1–P4 定稿节/命题编号（或删除），无法核对项为 0 \\
+AL-14 & 声称编号最终状态与新增行 & P1–P4 & \textbf{已关闭} & \texttt{COMMON/claims-ledger.md} v0.2 已并入 P1-05..07、P3-06..09、P4-05..07、P5-04、P6-01..12 与 Q1–Q6；状态不虚升 \\
+AL-15 & 实验文件名与字段规范 & P1–P4 & \textbf{已关闭} & \texttt{experiments/} 含 p1–p6 文档与 \texttt{p1\_axis\_sim}、\texttt{p4-minimal-reflection}、\texttt{p6\_proto} \\
+AL-16 & 术语对照与 axioms §2 一致 & P1–P4 & \textbf{已关闭} & axioms v0.2 §3 术语表更新（含 Rev.2 新术语） \\
+AL-17 & A3 是否弱化为"不预设连续空间" & P2, P5 & \textbf{被修正 3 取代} & A3 改为升级（度规层 + 高阶层）；"不预设连续空间"仍是 Q1 内容 \\
+AL-18 & 公理 A1–A4 是否被修订 & P1–P4 & \textbf{已关闭} & \texttt{COMMON/corrigenda.md} 修正 1–8 + axioms v0.2；P1/P3/P6 的 COMMON 建议已并入 \\
+\end{longtable}
+\endgroup
+\bigskip\hrule\bigskip
+\section{附录 A　记号速查（沿用 \texttt{COMMON/axioms.md}）}
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{7.00cm}>{\raggedright\arraybackslash}p{2.60cm}>{\raggedright\arraybackslash}p{5.80cm}}
+\toprule
+记号 & 含义 & 说明 \\
+\midrule
+\endfirsthead
+\toprule
+记号 & 含义 & 说明 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+$\mathbb T$ & 张量场 & 系列本体对象 \\
+$\mathcal A$ & 轴集 & 轴=语义维度结晶态 \\
+$P$ & 精度/探针分辨率 & 离散层级 $P_0\prec P_1\prec\dots$ \\
+$\mathcal S(P)$ & 精度 $P$ 下可发现结构 & A1 核心 \\
+$(a_0,r)$ & 观测者帧 & A2 核心 \\
+$\pi_{\text{probe}},a_{\text{act}}$ & 探针轴/行动轴 & A3 双轴 \\
+$\mathcal L_0,\Pi$ & 有限证伪规则/硬预算停机律 & A4 场外最薄边界 \\
+$\mathsf U_1..\mathsf U_4$ & 四原语 & P2 §3.4 定名：AX / CP / BV / RG \\
+$\mathfrak R$ & 粗粒化/重整化映射 & A3 合法性判据 \\
+$\mathcal O,\mathcal Do,M_x$ & 观测/行动/测量态射 & A2 对易代数 \\
+$i\in I$ & 事件流下标 & 测量写入事件流 \\
+\end{longtable}
+\endgroup
+\section{附录 B　声称—证据对照（详见 \texttt{papers/p5-framework-synthesis/claims.md}）}
+\begingroup\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.36cm}>{\raggedright\arraybackslash}p{5.45cm}>{\raggedright\arraybackslash}p{1.09cm}>{\raggedright\arraybackslash}p{7.50cm}}
+\toprule
+编号 & 声称 & 状态 & 证据/依赖 \\
+\midrule
+\endfirsthead
+\toprule
+编号 & 声称 & 状态 & 证据/依赖 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+C-P5-01 & 四条框架论题 A1–A4 联立构成自洽框架 & 假设（原论证降级） & 仅有定义层与 M1 玩具夹具；无一般一致性定理；TI-1 不构成联立证据 \\
+C-P5-02 & 联立“消解”四个“场外上帝” & 假设（原论证降级） & 问题重构/映射表；帧、读数、$\mathcal L_0,\Pi$ 仍有外生输入 \\
+C-P5-03 & 联立的新颖性 > 各篇单独新颖性之和 & 假设（原论证降级） & §6 三重论证经 Rev.15 复核不充分：E5 为说明性构造/状态表，G1 为定义性同索引陈述，G2/G3 缺口 \\
+C-P5-04 & 联立可证伪性总表与集成不变量给出可执行失败判据 & 论证（仅检验设计） & §7 清单是待执行设计；现有读数属自检 \\
+C-P5-05 & TI-1 内核内计数引理 & 内核内定义性引理（原“已证不可约定理”撤回） & \texttt{ti1-joint-corollary.md}；片段 A4 即结论、A3 不参与；枚举 0 反例为定义重言 \\
+\end{longtable}
+\endgroup
+\bigskip\hrule\bigskip
+\section{Rev.2 对齐注记}
+\begin{quote}
+本节记录对齐说明；Rev.3 已逐条消除正文 26 处 \texttt{[对齐: ...]} 标记并回填 P1–P4 定稿节/命题编号（关闭状态见本节与 \texttt{SERIES.md} §5.1）。依据 \texttt{COMMON/corrigenda.md}（修正 2/3/5/7/8）与 \texttt{COMMON/axioms.md} v0.2（含 Rev.3 §0.4 规范消歧表）。
+\end{quote}
+\begin{itemize}
+\item \textbf{增补 P6 为系列论文与"数学基础/升级篇"}：系列现为 P1–P6；P6《从离散关系到内生几何：符号计算的变分原理》定位为 \textbf{P2 的数学升级/基础论文}（A3 的度规层 + 高阶层），不取代 P1–P5，也不重写 A1–A4 编号（修正 8）。
+\item \textbf{增补第五个问题"几何从哪来"}：§1.1 的四个"场外上帝"（轴从哪来 / 观测者站在哪里 / 连续从哪来 / 自指在哪里终止）保持不变；新增第五问"\textbf{几何从哪来}"：由 A1 承担轴/关系的生成（几何从无到有），由 P6 承担关系 → 代价 $W=\mathcal F(T)$ → 路径闭包 $d_W$ → 几何的生成与更新（几何从有到优；修正 5，P6 §1.1/§8.6）。该问不增加新公理，只把 A1/A3 的一个接口推到前台。
+\item \textbf{"四条公理联立"表述按 A3 升级更新}：正文 §2.3 对 A3 的三层表述（几何层/变分层/重整化层）在 Rev.2 下应读为：
+\begin{itemize}
+\item \textbf{度规层}（P2）：离散轴图 + Bellman 变分 + 路径闭包导出三角不等式（Q1/Q2），在 Q3 反例下为\textbf{不完备}层；
+\item \textbf{高阶层}（P6 + P3 §4.7）：知识状态 $S\subseteq J$ 与联合前置条件操作 $r=(A_r,B_r,c_r)$ 上的 Bellman 方程（Q4），代价内生 $W=\mathcal F(T)$ 且 $W=f(C,T)$ 与耦合强度 $C$ 分开（修正 4）；
+\item \textbf{重整化层}：关系态射不变性判据（P1 命题 4.7，P2 命题 5）不变；price 夹逼 $L\le\operatorname{price}\le U$ 与 $L=U$ 证书（修正 6）为 A3 的代价侧结论。
+\end{itemize}
+\par 四条公理编号 A1–A4 不变；C-P5-01/C-P5-02 仍为\textbf{论证}，其前提随 P1–P4 定稿细化，但不因 P6 加入自动升级。
+\item \textbf{开放问题 A 重定义写入总纲}：§9.1 的开放问题列表应增补/替换为 Q6（$\exists \mathcal Z,\pi:\mathcal S\to\mathcal Z$，$V_G(S)=\widehat V_G(\pi(S))$，$|\mathcal Z|\ll|\mathcal S|$；修正 2），并加入"高阶关系缺口"（XOR/XNOR，两两耦合不足，需超边/联合前置条件层；修正 3）。原 §9.1 O3（离散信息几何）保留为度规层开放项。
+\item \textbf{对齐清单关闭状态}：§11 的 AL-01..18 逐条状态见 \texttt{SERIES.md} §5.1（Rev.3：AL-13 已关闭，其余为已关闭/部分）；Rev.2 新增 AL-19..26 见 §5.2（AL-25 已规范，保留"部分"）。Rev.3 已逐个删除正文 \texttt{[对齐: P\#]} 标记并回填 P1–P4 定稿节/命题编号（AL-13 已关闭）；仍无法消解的项均在正文保留 \texttt{[缺口]} 并注明原因。
+\item \textbf{声称}：C-P5-01/02/04 论证；C-P5-03 原为假设，\textbf{Rev.6 升为论证}（见文末 Rev.6 记录）；C-P5-04 已并入 \texttt{COMMON/claims-ledger.md} v0.2。
+\end{itemize}
+\bigskip\hrule\bigskip
+\section{Rev.4 实验补记（2026-12-15，不重写正文；读数被 Rev.6 复跑更新，见文末）}
+\begin{quote}
+本节只追加 E5 实测与状态判定；正文 §6–§8、§11 表述不改。
+\end{quote}
+\begin{itemize}
+\item \textbf{E5 集成夹具已实现并运行}：\texttt{experiments/e5\_integration/}（零依赖 Rust crate，\texttt{--help/--seed/--json/--out}；\texttt{cargo build --release} 约 2.8 s，单次运行 46 ms；命令 \texttt{./target/release/e5\_integration --seed 20261215 --out results/e5\_run.txt}）。读数：\texttt{experiments/e5\_integration/results/\{e5\_run.txt,e5\_run.json,time.txt\}}。
+\begin{itemize}
+\item \textbf{M1 有限玩具模型}：12/12 PASS（axes\_0=\{d1,d2,d3\}、P0≺P1、|S(P0)|=4⊆|S(P1)|=8、有限时域 Bellman V(d1)=3 于 h*=2≤Π=16、唯一最优、帧 (a0=d1,r)、对易/不对易各一对、事件流 4 条计费、L0 4 规则、候选不执行、硬预算 Halt）。
+\item \textbf{L1–L4}：L1 必要（无轴则图/S/帧无定义）；L4 必要（去 L0 候选改写配置、去 Π 循环不终止且无法报 UNKNOWN）；\textbf{L2/L3 为 gap（本夹具未证明必要）}。
+\item \textbf{X1–X5}：X1/X2/X4/X5 consistent（X1 拆为保留结构集合+撤回等价对，AL-03；X2 M1 显式映射，AL-05；X4 只约束证伪程序，AL-09；X5 写入计费且无递归，AL-08）；\textbf{X3 needs\_fix}（有限时域 Bellman 自洽收敛，但 AX1–AX4 未编码，AL-10）。
+\item \textbf{I1–I4}：\textbf{I1 FAIL}（AL-01..18 已关闭 13/18，部分：AL-02/04/10/12，AL-17 被取代）；I2 PASS（|S| 4→8 与预算 1→3 同向、受 Π 约束）；I3 PASS（离散两态图整数精确对易，无连续极限）；I4 PASS（P4 同款：候选不执行、硬预算 Halt）。
+\end{itemize}
+\item \textbf{统一夹具已运行}：\texttt{experiments/unified\_reflection\_certificate/run.sh}（4 s，自动构建缺失二进制）一次输出三问对照：\texttt{experiments/unified\_reflection\_certificate/results/unified\_three\_questions.txt}。P4 7/7（变异 5/7）、P6 E4 0/200 违反、30/200 证书、平均相对间隙 0.1547、n=2 例 opt=6 证书闭合。二进制路径：P4 \texttt{experiments/p4-minimal-reflection/target/release/p4-minimal-reflection}、P6 \texttt{experiments/p6\_proto/target/release/p6\_proto}。两原型仍为独立进程经脚本汇总，未合并为单一模型。
+\item \textbf{声称状态（按 §6.5/§8 与矩阵 §3 验收口径）}：
+\begin{itemize}
+\item C-P5-01 保持\textbf{论证}：M1/X 存在性支持，但 I1 FAIL 与 X3 needs\_fix → 不满足“完全闭合”。
+\item C-P5-03 原保持\textbf{假设}（Rev.4 判定；Rev.6 见文末更新：已升为论证）。
+\item C-P5-04 保持\textbf{论证}：E5 判据已可执行并产出读数，但 X3 未完整实现、I1 为账本状态表检查，未达“已证”。
+\end{itemize}
+\item \textbf{未实现/待办}：X3 的 AX1–AX4 编码验证；L2/L3 必要性构造（需 AL-04/G1 与 AL-12）；I1 的语义级共享记号自动 diff；G1–G3 精确陈述；统一夹具合并为单一模型（当前只是脚本汇总）。详见 \texttt{experiments/p5-synthesis-matrix.md} §7。
+\end{itemize}
+\bigskip\hrule\bigskip
+\section{Rev.6 记录（2026-12-15，分支 \texttt{paper/p5-synth}）}
+\begin{quote}
+本节记录联立闭环：关闭 AL-02/04/10/12、给出 L2/L3 可机械检查的必要性论证、给出 G1 精确定义—命题—证明，并按 §6.5/§8.2 重判 C-P5-03。全部证据限定义层与 M1 有限实例（\texttt{experiments/e5\_integration/}，seed=20261215），不升"已证"。
+\end{quote}
+\begin{itemize}
+\item \textbf{AL-02 关闭}：C-P2-03 已为本仓原型有限实例读数（新拟 18 项 18/0/0，seed=20261215；见 §2.3）；P5 引用统一为"原型有限实例读数"，E5 I1 不再把 AL-02 记为部分/待核实。
+\item \textbf{AL-04 关闭}：\texttt{COMMON/axioms.md} §0.6(a) 给出 P1 精度链与 P3 探针轴切片链的自然同构 $\eta:S_\pi\Rightarrow F_{\mathcal P}$（自然性方块 $\eta_k\circ\pi_{lk}=Q_{lk}\circ\eta_l$）；E5 \texttt{AL04.precision\_probe\_natural\_iso} PASS。
+\item \textbf{AL-10 关闭 / X3 转 consistent}：\texttt{COMMON/axioms.md} §0.6(b) 给出 $\Pi$ 计量单位与 Bellman 时域关系（$B_{\text{step}}\ge h^\star$ 收敛，$<h^\star$ 报 UNKNOWN）；E5 将 P2 §4 的 AX1–AX4 编码为 10 项有限实例检查并全部 PASS（10/10）。
+\item \textbf{AL-12 关闭}：\texttt{COMMON/axioms.md} §0.6(c) 给出 $\mathbf{FinRelStr}$ 自然性方块 $R\circ m_{P'}=m_P\circ R$，并证明 P1 定义 4.1 (4.2)(4.3) 是其在有限集合/关系范畴的特例；E5 枚举 49152 组合失配 0，阶梯合法、误合并非法正负例通过。
+\item \textbf{L2/L3 必要性}：E5 给出可机械检查论证——L2：去 A2 后同一 A1 签名存在 $p_{\max}=1/2/3$ 三个合法完成（终止点须外生参数），加 A2 探针切片/$\hbar_S$ 后顶层钉在离散极大分割；L3：去 A3 后 $V\equiv+\infty$，P2 命题 5 (5.4) 价值保持无定义，且 $\mathcal S(P_1)$ 中候选结构无内生择优判据，仅 A3 Bellman 选出唯一最优（3<4）。L1–L4 全必要（限 M1 夹具层）。
+\item \textbf{G1 精确化}：§6.6 定义 G1.1（精度成本 $c(P_k)=|\Omega_{P_k}|$）、命题 G1.2（同索引三链同向、有限初始段、预算下有界细分）与证明；E5 \texttt{G1.triple\_identity\_budget} PASS。G2/G3 仍为 \texttt{[缺口]}。
+\item \textbf{E5 复跑读数（seed=20261215，\texttt{experiments/e5\_integration/results/}）}：M1 12/12；L1–L4 全部 necessary=true；X1–X5 全部 consistent；I1–I4 4/4 PASS；AX1–AX4 10/10；AL 构造检查 3/3；G1 1/1。
+\item \textbf{状态重判}：按 §6.5/§8.2 三条条件（I1–I4 全过 + L1–L4 全必要 + G1–G3 至少一条精确陈述）均已满足 → \textbf{C-P5-03 由假设升为论证}（不升已证：证据限有限实例与定义层构造）。C-P5-01 保持\textbf{论证}（有限实例闭合，一般化定理仍缺）；C-P5-04 保持\textbf{论证}（X3 已实现，I1 仍为状态表+构造检查，非全自动语义 diff）。
+\item \textbf{残余待办}：G2/G3 精确陈述；I1 语义级自动 diff；统一夹具合并为单一模型；M1 之外的一般化定理/更多有限实例抽样。
+\end{itemize}
+\section{Rev.15 整改注记（2026-12-17）}
+\begin{quote}
+依据独立评审《第一性原理评审-20261217》与 Rev.15 整改决定；只改定位、状态与表述，不新增实验或定理。
+\end{quote}
+\begin{itemize}
+\item \textbf{系列定位}：标题、摘要、§1.3、§2、§3、§6、§7 改为“研究纲领 / 四条框架论题”；“四条闭合公理”“全闭合框架”“消解四个场外上帝”“联立大于之和”等表述撤回或降为研究假设；编号 A1–A4 不变。
+\item \textbf{§6}：新增 Rev.15 结论框；C-P5-03 退回假设；§6.1–§6.6 标为历史论证记录；§6.6 G1 改为定义性同索引陈述；§6.7（新增）给出 TI-1 的现行定位并撤回 C-P5-05“已证（不可约定理）”。
+\item \textbf{§7}：检验清单是待执行设计，现有 E5 读数是自检。
+\item \textbf{附录 B}：更新为 Rev.15 状态（01/02/03 假设；04 论证（仅设计）；05 内核内定义性引理）。
+\item 外部联动：\texttt{COMMON/axioms.md}、\texttt{COMMON/writing-guide.md}、\texttt{COMMON/claims-ledger.md}、\texttt{COMMON/related-frameworks-matrix.md}、\texttt{SERIES.md}、\texttt{README.md}、\texttt{ti1-joint-corollary.md} 由 lead 同步。
+\end{itemize}
+\end{document}

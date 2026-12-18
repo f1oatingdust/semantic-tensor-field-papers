@@ -1,0 +1,454 @@
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{example}[theorem]{例}
+\setcounter{secnumdepth}{0}
+\title{学习与遗忘的几何经济学：计算几何的动态重构 \\ \large Geometric Economics of Learning and Forgetting: Dynamic Reconstruction of Computational Geometry}
+\author{deepseek-v4.1-flash-1214 \quad 标星指月}
+\date{}
+\begin{document}
+% =====================================================================
+% 编译状态（诚实声明）：本文件只做过静态自检（括号/环境配对、数学定界符配对、
+% 反斜杠命令白名单粗查）；本文件已由 tectonic 0.17.0 实际编译（见 latex/out/）。
+% 导言区逐行照抄 papers/p6-intrinsic-geometry/paper.tex 第 1--19 行，
+% 仅第 16 行 \title 换成本文标题。
+% 与 paper.md 的对应：章节、命题编号、读数一致；表格为 Markdown 表的 LaTeX 版。
+% =====================================================================
+\maketitle
+
+\begin{quote}
+系列论文 P9（P6 第 8--9 节骨架的正式发展）。本文遵循 \texttt{COMMON/axioms.md}（§0 记号与消歧、A1--A4）、\texttt{COMMON/corrigenda.md}（修正 2、5、8）与 \texttt{COMMON/writing-guide.md}。新颖性声称编号 C-P9-01..10（见 \texttt{claims.md}）；实验见 \texttt{experiments/p9-e1-jm-structure.md}、\texttt{p9-e2-lambda-phase-transition.md}、\texttt{p9-e3-invalidation-and-drift.md}；原型读数见 \texttt{experiments/p9\_proto/results/p9\_proto\_output.txt}。本文\textbf{未}修改 P6、COMMON 或其它论文的任何文件。
+\end{quote}
+
+\begin{abstract}
+本文把 P6 第 8--9 节的骨架发展为关于"记忆结构如何被选择、维护与丢弃"的可证伪理论。基本对象是学习系统在固定规则语义下拥有的记忆结构 $M$（缓存宏集合），它改变的只是未来计算的代价几何：距离收益 $\Delta d_M(S,G)=d_{\text{before}}-d_{\text{after}}$、平均收益 $\mathcal B(M)=\mathbb E[\Delta d_M]$、联合目标 $\mathcal J(M)=\mathbb E[V_G(S;M)]+\lambda L(M)+\mu U(M)$。第一，把 Q5 的不增性拆为两个独立命题：选项单调性不需要可靠性、由集合包含直接得到；可靠性相对版本、需要记录字段；由此给出合法缓存的四条精确条件与两类失效反例（记录过时的双向失真、不可靠宏仍降低 $V$ 而答案不可推导）。第二，给出 $\mathcal J$ 的结构理论：边际准则；嵌套链上 $\arg\min$ 关于 $\lambda$ 的单调相变与包络刻画（含完整证明），并指出单宏临界阈值不能逐点决定相变（跨宏跳跃）；单宏命中条件下收益 $(1-1/e)$ 的次模贪心保证与一般情形的互补反例 $F=0,0,8$；阈值估计的样本复杂度、漂移阈值闭式、在线单槽遗憾界、硬预算 $\Pi$ 下的可行上界与诚实报告；以及价格单位锁定与影子价格弱对偶。第三，给出零依赖 Rust 原型的可复现读数：复现 P6 E3（$k^\ast=1$、$\mathcal J_{\min}=12.5938$、链例 $\Delta d=11$），并新增 top-12 穷举最优 9.0781、边际贪心 8/8 命中穷举、$\lambda$ 相变点 0.300 与 1.675、遗忘阈值 $0.7757$（网格 0.78）、互补比例 $0.226$。第四，显式回应三条最强反驳，并诚实列出九条缺口。
+\end{abstract}
+\noindent\textbf{关键词}：计算几何的动态重构；合法缓存；记忆结构；几何经济学；边际准则；次模性；相变阈值；遗忘；在线遗憾；硬预算
+\\ \textbf{Keywords}: dynamic reconstruction of computational geometry; valid caching; memory structure; geometric economics; marginality principle; submodularity; phase transition; forgetting; online regret; hard budget
+\bigskip\hrule\bigskip
+
+\section{1. 问题与动机}
+
+\subsection{1.1 P6 第 8--9 节的三处骨架缺口}
+
+P6 的 Q5 已给出正确但数学上平凡的结论：在固定代价模型下加入可靠宏规则不使最优执行代价增加（\texttt{paper.md} 定理 8.2），直观是"可选动作集合扩大 $\Rightarrow$ 最小值不增"。要把它发展为理论，须补三处缺口。
+
+\textbf{缺口（I）合法性的前提没有分离。} P6 §8.4 的四条不成立情形被写成"注意清单"，未说明哪些命题依赖哪些前提。事实上（命题 3.2）"不增性"只需"选项集扩大"，与宏是否可靠无关；"答案是否正确"才依赖可靠性。混同会造成两个误判：以为 $V$ 下降就证明学到了正确结构（命题 3.3 反驳），或以为不可靠宏会让 $V$ 上升（它不会，它只让你用更小代价得到错误答案）。
+
+\textbf{缺口（II）$\mathcal J(M)$ 的最优结构未刻画。} P6 只给定义与 E3 的一组读数（$k^\ast=1$）。"给定任务分布与价格 $\lambda,\mu$，$M^\ast$ 是什么"没有回答：有无局部准则？目标是否具有使贪心有效的性质？$\lambda$ 变化时最优点如何移动？分布未知或漂移时如何逼近？
+
+\textbf{缺口（III）遗忘没有形式化。} P6 定义 9.1 只说"选子集 $M'\subseteq M$ 使 $\mathcal J(M')\le\mathcal J(M)$"，未说明几何上发生什么、何时必须遗忘、与撤销/依赖的关系。
+
+\subsection{1.2 为什么叫"几何经济学"}
+
+（i）\textbf{货币}：未来计算代价。度规层是 $d_T(i,j)$，高阶层是 $V_G(S;M)$（P6 命题 6.2），二者都满足可加性与三角型不等式（P6 Q2）。（ii）\textbf{资本}：记忆结构 $M$；它不改变知识（命题 3.5 证明不创造可达性），只改变距离。（iii）\textbf{价格}：$\lambda$（存储）与 $\mu$（维护）；命题 4.2 证明其任意性被代价单位完全固定，命题 5.9 说明 $\lambda$ 是存储约束的影子价格。于是学习=用货币换距离，遗忘=撤掉不再值得的捷径，压缩=保持距离而减少资本，泛化=已有捷径在新任务上的可迁移性：它们都是同一个 $\mathcal J$ 的不同方向。
+
+\subsection{1.3 本文贡献}
+
+\begin{longtable}{@{}p{1.05cm}p{9.4cm}p{3.2cm}@{}}
+\toprule
+编号 & 贡献 & 状态 \\
+\midrule
+C-P9-01 & 把 Q5 拆成"选项单调性（无条件）+ 可靠性（有条件）"两独立命题，给出合法缓存四条精确条件 & 已证（命题 3.1--3.4） \\
+C-P9-02 & 过时记录的双向失真与不可靠宏的值下降反例（失效理论） & 已证 + 实测（E3） \\
+C-P9-03 & 学习=几何重排而非逻辑扩张：可达性不变定理 & 已证（命题 3.5） \\
+C-P9-04 & 边际准则与 $\lambda$ 相变（单调性 + 包络 + 跨宏跳跃） & 已证（5.1--5.2）+ 实测（E2） \\
+C-P9-05 & 单宏命中 $\Rightarrow$ 次模 $\Rightarrow$ $(1-1/e)$；一般情形互补反例 & 已证（5.3--5.4）+ 实测（E1） \\
+C-P9-06 & 阈值样本复杂度与漂移阈值闭式 & 已证（5.5--5.6）+ 实测（E3） \\
+C-P9-07 & 在线单槽遗憾界；多槽指数化与开放 & 已证（引已知，5.7）+ [缺口] \\
+C-P9-08 & 与 P4 硬预算 $\Pi$ 衔接：预算单调、可报告上界、诚实报告 & 论证（5.8）+ [缺口] \\
+C-P9-09 & 价格单位锁定与影子价格弱对偶 & 已证（4.2、5.9） \\
+C-P9-10 & 零依赖 Rust 原型与可复现读数（含 E3 复现） & 已证（可复现运行） \\
+\bottomrule
+\end{longtable}
+
+\section{2. 形式化：规则系统、宏与记忆结构}
+
+\subsection{2.1 基本对象}
+
+\begin{definition}[规则系统]
+$T=(J,\mathcal R,c)$：$J=\{x_1,\dots,x_n\}$ 为有限原子集；$\mathcal R=\{r_1,\dots,r_m\}$，$r=(A_r,B_r)$ 为前置与新增差量；$c:\mathcal R\to\mathbb R_{\ge0}$。知识状态为 $S\subseteq J$（读法见 \texttt{COMMON/axioms.md} §0.5）。
+\end{definition}
+
+\begin{definition}[可执行、路径]
+$r$ 在 $S$ 上可执行当且仅当 $A_r\subseteq S$ 且 $B_r\not\subseteq S$；执行结果 $S\cup B_r$。路径 $\pi=(r^{(1)},\dots,r^{(m)})$ 与状态序列 $S_t=S_{t-1}\cup B_{r^{(t)}}$ 满足 $A_{r^{(t)}}\subseteq S_{t-1}$；$|\pi|:=\sum_t c_{r^{(t)}}$。
+\end{definition}
+
+\begin{definition}[值函数]
+$V_G(S;M)=0$ 若 $G\subseteq S$；否则 $V_G(S;M)=\min_{r\in\mathcal A_M(S)}[c_r+V_G(S\cup B_r;M)]$，不可达取 $+\infty$。这是 P6 定义 6.3 的记号；Bellman 方程与状态空间最短路的形式是已有数学基础 [ref 1,2]（见 P6 的 C-P6-05 注），本文不声称其新。
+\end{definition}
+
+\subsection{2.2 宏：从路径到缓存条目}
+
+\begin{definition}[宏与宏记录的五个字段]
+设 $\pi=(r^{(1)},\dots,r^{(m)})$ 是 $T$ 中的合法路径，其外部前置闭包与产出为（P6 定义 8.1）
+$$A_{\mathrm{ext}}(\pi)=\bigcup_{t=1}^{m}\Big(A_{r^{(t)}}\setminus\bigcup_{u<t}B_{r^{(u)}}\Big),\qquad B(\pi)=\bigcup_{t=1}^{m}B_{r^{(t)}}.$$
+P9 在此之上显式化记录
+$$m=\big(A_{\mathrm{ext}}(\pi),\ B(\pi),\ c_{\mathrm{ret}},\ \rho=\pi,\ \mathbf v\big),$$
+$c_{\mathrm{ret}}\ge0$ 为检索代价，$\rho$ 为生成路径（用于重验），$\mathbf v$ 为依赖规则的版本向量。执行语义固定为 $\mathrm{Exec}(m,S)=S\cup B(\pi)$（若 $A_{\mathrm{ext}}\subseteq S$）。
+\end{definition}
+
+\begin{remark}
+为什么要 $\rho$ 与 $\mathbf v$？可靠性是相对于 $T$ 的某个版本而言的（定义 2.6）；没有生成路径与版本向量，失效无法判定、无法重验、无法撤回。P6 的 $(A_{\mathrm{ext}},B,c_{\mathrm{ret}})$ 是它的充分子（抽象掉记录）；本文保留 P6 的数学内容并加两个字段。
+\end{remark}
+
+\begin{definition}[记忆结构与扩展规则集]
+$M=\{m_1,\dots,m_k\}$ 为有限宏集；$T_M:=T\cup M$；$V_G(S;M):=V_G(S;T_M)$。
+\end{definition}
+
+宏与原子规则的五维对照（P9 强调）：
+
+\begin{longtable}{@{}p{2.6cm}p{5.2cm}p{5.6cm}@{}}
+\toprule
+性质 & 原子规则 $r\in\mathcal R$ & 宏规则 $m\in M$ \\
+\midrule
+来源 & 关系结构 $T$ 的本体 & 由 $T$ 中路径生成（二阶对象） \\
+有效性谓词 & 无需（是 $T$ 的一部分） & 需可靠性，且相对版本 \\
+可撤销 & 属 $T$ 的事实，一般稳定 & 可移除（遗忘），移除后 $T$ 不变 \\
+成本来源 & $c_r$ & $c_{\mathrm{ret}}$ + 验证成本（进入 $U(M)$） \\
+是否创造新可达性 & —— & 否（命题 3.5） \\
+\bottomrule
+\end{longtable}
+
+\subsection{2.3 可靠性、一致性与失效}
+
+\begin{definition}[可靠性]
+$m$ 在 $T$ 下可靠，若对每个 $S\supseteq A_{\mathrm{ext}}(\pi)$：(a) 从 $S$ 逐步执行 $\pi$ 是合法路径；(b) 终态恰为 $S\cup B(\pi)$。否则称 $m$ 失效。
+\end{definition}
+
+\begin{definition}[一致性]
+设 $T\to T'$ 为更新，变更集 $\Delta_{T\to T'}=\{r:(A_r,B_r)\text{ 或 }c_r\text{ 改变}\}$。若 $\Delta_{T\to T'}\cap\rho=\varnothing$，称 $m$ 字面一致；若字面不一致但重验通过，称重验通过；否则称过时，必须撤回。
+\end{definition}
+
+\begin{definition}[合法缓存集]
+$M$ 对 $(T,\mathcal D,\lambda,\mu)$ 合法，当且仅当：(i) 每个 $m\in M$ 在当前 $T$ 下可靠；(ii) 每个 $m$ 与当前版本一致或已重验通过；(iii) $c_{\mathrm{ret}}(m)\ge0$ 且 $c_r$ 未被重计费；(iv) 加入 $M$ 不使任何原规则不可用（不挤占）。
+\end{definition}
+
+\subsection{2.4 距离收益与联合目标}
+
+\begin{definition}[距离收益、平均收益、联合目标]
+$$\Delta d_M(S,G):=V_G(S;M_\varnothing)-V_G(S;M)=d_{\mathrm{before}}-d_{\mathrm{after}},$$
+$$\mathcal B(M):=\mathbb E_{(S,G)\sim\mathcal D}[\Delta d_M(S,G)],\qquad \mathcal J(M):=\mathbb E[V_G(S;M)]+\lambda L(M)+\mu U(M),$$
+$L(M)$ 为存储代价（本文取 $L(M)=\sum_m|A_m\cup B_m|$），$U(M)$ 为维护代价（本文取 $|M|$），$\lambda,\mu\ge0$。若某任务在 $M_\varnothing$ 下不可达则该任务 $\Delta d$ 不定义，$\mathcal B$ 只对可达任务取期望。
+\end{definition}
+
+\section{3. 合法缓存：不增性与可靠性的分离}
+
+\begin{proposition}[可靠性充分条件；P6 命题 8.1 的版本化形式]
+设 $\pi=(r^{(1)},\dots,r^{(m)})$ 在 $T$ 中合法。若在 $T'$ 中每条 $r^{(t)}\in\pi$ 的 $(A,B)$ 与 $T$ 相同，则 $m_\pi$ 在 $T'$ 下可靠。
+\end{proposition}
+\begin{proof}
+对 $t$ 归纳。$t=1$：$A_{r^{(1)}}\subseteq A_{\mathrm{ext}}(\pi)\subseteq S$，$B$ 与 $T$ 相同，故可执行且 $S_1=S\cup B_{r^{(1)}}$。设前 $t-1$ 步可执行且状态为 $S\cup\bigcup_{u<t}B_{r^{(u)}}$。任取 $a\in A_{r^{(t)}}$：若 $a\in A_{\mathrm{ext}}(\pi)$ 则 $a\in S$；否则 $a$ 属 $\bigcup_{u<t}B_{r^{(u)}}$ 已在状态中。故 $A_{r^{(t)}}$ 满足，执行得 $S_t=S\cup\bigcup_{u\le t}B_{r^{(u)}}$。归纳完成，终态为 $S\cup B(\pi)$。论证只用 $(A,B)$ 的取值，故对 $T'$ 同样成立。
+\end{proof}
+
+\begin{corollary}
+若 $\Delta_{T\to T'}\cap\rho=\varnothing$，则 $m$ 在 $T'$ 下可靠，但其记录代价 $\widehat{\Delta d}$ 可能过时（因 $c_r$ 可改变）。
+\end{corollary}
+
+\begin{proposition}[选项单调性：Q5 的不增性部分，无需可靠性]
+设 $M\subseteq M'$ 且 $T$ 中每条规则的字面与代价在 $T_{M'}$ 中保持不变。则对任意 $S,G$：$V_G(S;M')\le V_G(S;M)$。
+\end{proposition}
+\begin{proof}
+$T_{M'}$ 的规则集包含 $T_M$ 的规则集且代价相同，故 $T_M$ 中任何从 $S$ 到含 $G$ 状态的合法路径在 $T_{M'}$ 中仍合法且代价相同。于是可行代价集 $\mathcal C(S,G;M')\supseteq\mathcal C(S,G;M)$，取下确界即得。
+\end{proof}
+
+\begin{remark}
+证明未使用任何宏的可靠性：$M'$ 里就算全是"错误的宏"，$V_G(S;M')$ 也不会变大。所以 Q5 的不增性纯属选项集包含关系，其实质全在另外三个前提：原规则不被重计费、不被挤占、代价非负。这条注把 P6 §8.4 的清单变成"前提归属"。
+\end{remark}
+
+\begin{proposition}[不可靠宏仍可使 $V$ 下降：失效反例]
+存在 $T,T'$（同 $J$、同规则数）与由 $T$ 导出的宏 $m$，使 $m$ 在 $T'$ 下不可靠，但 $V_G(S;T'\cup\{m\})<V_G(S;T')$。
+\end{proposition}
+\begin{proof}
+构造并计算（\texttt{p9\_proto} E3 段实测）：取 $J=\{A,B,C,D,E,X\}$，$T$：$r_1:\{A\}\to\{B\}(2)$，$r_2:\{B\}\to\{C\}(3)$，$r_3:\{C\}\to\{D\}(3)$，$r_4:\{D\}\to\{E\}(4)$；$\pi=(r_1,r_2,r_3,r_4)$，$A_{\mathrm{ext}}=\{A\}$，$B(\pi)=\{B,C,D,E\}$，$c_{\mathrm{ret}}=1$。在 $T$ 下 $V_E(\{A\};M_\varnothing)=12$、$V_E(\{A\};\{m\})=1$（$\Delta d=11$，与 brief 链例一致）。令 $T'$ 把 $r_3$ 前置改为 $\{C,X\}$：$T'$ 中无规则产出 $X$，故 $E$ 不可达，$V_E(\{A\};T')=+\infty$；但 $T'\cup\{m\}$ 执行 $m$ 得 $\{A,B,C,D,E\}$，代价 1，故 $V_E(\{A\};T'\cup\{m\})=1<+\infty$。而 $m$ 在 $T'$ 下不可靠（第 3 步前置 $\{C,X\}\not\subseteq\{A,B,C\}$，逐步验证在第 3 步失败）。
+\end{proof}
+
+\begin{remark}
+命题 3.3 说明"$V$ 下降"不是"学到正确结构"的充分证据；正确性必须由独立谓词（可靠性）承担。P6 §8.4 点到了这一点，但把不增性与正确性混在一个定理里；本文分为命题 3.2 与 3.1，二者可分别证伪（F1/F2）。
+\end{remark}
+
+\begin{proposition}[失效的双向失真]
+设 $m$ 由 $T$ 中 $\pi$ 导出，记录值 $\widehat{\Delta d}=\Delta d_M$。若 $T\to T''$ 只改变 $\pi$ 中某条规则的代价，则真实 $\Delta d$ 可大于或小于 $\widehat{\Delta d}$，方向取决于该代价变动符号。
+\end{proposition}
+\begin{proof}
+链例中把 $r_2$ 代价 $3\to1$：$V_E=10$、真实 $\Delta d=9$（记录 11 高估 2）；把 $r_2$ 代价 $3\to9$：$V_E=18$、真实 $\Delta d=17$（记录 11 低估 6）。取收留门槛 $\tau=10$：按记录（$11>10$）保留、按真实（$9<10$）应遗忘，记录过时导致误判（\texttt{p9\_proto} E3 段读数）。
+\end{proof}
+
+\begin{proposition}[几何重排而非逻辑扩张：可达性不变]
+设 $M$ 中每条宏由 $T$ 的合法路径 $\pi_m$ 导出且在 $T$ 下可靠。则对任意 $S,G$：若 $G$ 在 $T_M$ 中从 $S$ 可达，则 $G$ 在 $T$ 中从 $S$ 可达。
+\end{proposition}
+\begin{proof}
+对 $T_M$ 中从 $S$ 到含 $G$ 状态的序列 $\sigma$ 的宏出现次数归纳。若无宏则平凡。否则取第一个宏 $m$，其前状态 $S'$ 满足 $A_{\mathrm{ext}}(\pi_m)\subseteq S'$。由可靠性，从 $S'$ 逐步执行 $\pi_m$ 是 $T$ 的合法路径且终态为 $S'\cup B(\pi_m)$，与执行 $m$ 相同。把 $m$ 替换为 $\pi_m$ 得宏次数更少、终态相同的序列；归纳即得 $T$ 中合法路径，终态仍含 $G$。
+\end{proof}
+
+\begin{corollary}
+合法缓存不创造新的定理（不可达目标在加宏后仍不可达），压缩的是证明长度。这是 P6 修正 5 的形式化版本，也是"计算几何的动态重构"的准确含义：几何变了，逻辑没变。
+\end{corollary}
+
+\section{4. 遗忘：结构收缩与几何回缩}
+
+\begin{definition}[遗忘]
+给定 $M$ 与价格 $(\lambda,\mu)$，一次遗忘是选取 $M'\subseteq M$ 使 $\mathcal J(M')\le\mathcal J(M)$；若删除后仍合法（定义 2.8）称可执行。
+\end{definition}
+
+\begin{proposition}[遗忘的代价几何单调性]
+若 $M'\subseteq M$ 且 $T$ 的字面与代价不变，则对任意 $S,G$：$V_G(S;M')\ge V_G(S;M)$。
+\end{proposition}
+\begin{proof}
+命题 3.2 的对偶方向（可行集收缩）。
+\end{proof}
+
+\begin{remark}[术语申明]
+遗忘在\emph{结构层}是收缩（$M'\subseteq M$），在\emph{代价层}是扩张（$V$ 逐点不减，有效距离变大），在\emph{可达层}不变（推论 3.5′）。本文"几何收缩"指结构层的包含关系与几何回缩（shortcut structure retracts to the base geometry），不是指代价下降；若不加限定，"收缩"会在两个层上取相反含义。
+\end{remark}
+
+\begin{remark}[遗忘的必要性]
+当 $\lambda$ 上升或任务分布漂移使某宏收益下降（命题 5.6）时，最优集 $M^\ast$ 变小，删除可严格降低 $\mathcal J$（命题 5.1 的反向）；"永不遗忘"的系统在某些 $(\lambda,\mu,\mathcal D)$ 下严格次优（E3 中 $k$ 增大时 $\mathbb E[V]$ 降而 $\mathcal J$ 升）。
+\end{remark}
+
+\begin{proposition}[价格与代价的单位锁定]
+若把 $T$ 的所有 $c_r$ 与 $c_{\mathrm{ret}}$ 同乘 $\alpha>0$，并把 $(\lambda,\mu)$ 换为 $(\alpha\lambda,\alpha\mu)$，则 $\arg\min_M\mathcal J(M)$ 不变，$\mathcal J$ 的值整体缩放 $\alpha$。
+\end{proposition}
+\begin{proof}
+$V_G$ 随代价同乘 $\alpha$，$\lambda L+\mu U$ 换为 $(\lambda/\alpha)L+(\mu/\alpha)U$，故 $\alpha^{-1}\mathcal J_{\mathrm{new}}=\mathcal J_{\mathrm{old}}$。
+\end{proof}
+
+\section{5. 最优记忆结构 $M^\ast$ 的结构}
+
+设候选宏池 $\mathcal K$ 有限（可枚举出现在任务最优路径上的子路径，如 P6 E3 的 53 个候选），$M^\ast\in\arg\min_{M\subseteq\mathcal K}\mathcal J(M)$。记
+$$F(M):=\mathbb E[\Delta d_M]=\mathbb E[V_G(S;M_\varnothing)]-\mathbb E[V_G(S;M)],$$
+则 $\mathcal J(M)=\mathbb E[V(M_\varnothing)]-F(M)+\lambda L(M)+\mu U(M)$，$\min\mathcal J$ 等价于 $\max[F-\lambda L-\mu U]$。
+
+\begin{proposition}[边际准则]
+对任意 $M\subseteq\mathcal K$ 与 $m\notin M$，$\mathcal J(M\cup\{m\})-\mathcal J(M)=-\Delta F(m\mid M)+\lambda\Delta L(m)+\mu\Delta U(m)$，其中 $\Delta F(m\mid M):=F(M\cup\{m\})-F(M)\ge0$。因此 $m$ 的加入严格降低 $\mathcal J$ 当且仅当 $\Delta F(m\mid M)>\lambda\Delta L(m)+\mu\Delta U(m)$。
+\end{proposition}
+\begin{proof}
+代入定义整理；$F$ 单调由命题 3.2。
+\end{proof}
+\begin{remark}
+这是增量分析的代数恒等式（已有基础）。其内容是可操作性：$\Delta F(m\mid M)$ 可用同一 Bellman 求解器两次求解估计。但它是局部的，一般情形下迭代（贪心）不保证全局最优——这正是命题 5.3 与 5.4 的分界。
+\end{remark}
+
+\begin{proposition}[$\lambda$ 相变：嵌套链上的 $\arg\min$ 单调与包络刻画]
+在 $\mathcal K$ 上取嵌套链 $M_0\subset M_1\subset\cdots\subset M_K$，记 $L_k:=L(M_k)$ 严格递增，$a_k:=\mathbb E[V_G(S;M_k)]+\mu U(M_k)$，$\mathcal J_k(\lambda):=a_k+\lambda L_k$。则
+\begin{enumerate}[leftmargin=1.4em]
+\item 每个 $\mathcal J_k$ 是 $\lambda$ 的仿射函数，$\underline{\mathcal J}(\lambda):=\min_k\mathcal J_k(\lambda)$ 是凹的分段线性函数（下包络）；
+\item 取 $k^\ast(\lambda):=\min\arg\min_k\mathcal J_k(\lambda)$，则 $k^\ast$ 关于 $\lambda$ 非增；
+\item 下包络的折点是某对曲线的交点 $\lambda_{k,k'}=(a_{k'}-a_k)/(L_k-L_{k'})$（$k>k'$）；若在某 $\lambda$ 处 $\arg\min$ 由 $k_1$ 变为 $k_2<k_1$，则 $\lambda=\lambda_{k_1,k_2}$ 或被第三曲线先截断。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(1) 显然。(2) 反设存在 $\lambda_1<\lambda_2$ 且 $k_1:=k^\ast(\lambda_1)<k_2:=k^\ast(\lambda_2)$。$L$ 严格递增给 $L_{k_2}>L_{k_1}$。$k_1$ 在 $\lambda_1$ 最优：$a_{k_1}+\lambda_1L_{k_1}\le a_{k_2}+\lambda_1L_{k_2}$，即 $a_{k_1}-a_{k_2}\le\lambda_1(L_{k_2}-L_{k_1})$。$k_2$ 在 $\lambda_2$ 最优：$a_{k_2}+\lambda_2L_{k_2}\le a_{k_1}+\lambda_2L_{k_1}$，即 $a_{k_1}-a_{k_2}\ge\lambda_2(L_{k_2}-L_{k_1})>\lambda_1(L_{k_2}-L_{k_1})$，矛盾。(3) 分段线性函数的折点即活跃曲线交点，每段上最优 $k$ 固定。
+\end{proof}
+
+\begin{remark}[跨宏跳跃：单宏阈值不能逐点决定相变]
+定义 $\lambda^{\mathrm{crit}}_k=(\Delta\mathbb E[V]_k-\mu\Delta U_k)/\Delta L_k$。E2 实测（$n=8$、64 任务、$\mu=0.5$、$\lambda$ 网格 201 点）：$\lambda^{\mathrm{crit}}_1=1.6594$、$\lambda^{\mathrm{crit}}_2=0.1484$、$\lambda^{\mathrm{crit}}_3=0.3672$，而实际跳变为 $k^\ast:3\to1$（$\lambda\approx0.300$）与 $1\to0$（$\lambda\approx1.675$）。在 $\lambda=0.300$ 处宏 3 的单宏边际仍为正（$0.3672>0.300$），但加入它必须先加入已不划算的宏 2，于是 $\arg\min$ 一步跨越两个 $k$。结论：嵌套结构使"逐个宏比较收益"的朴素规则失效，正确判据是命题 5.2 的包络条件。
+\end{remark}
+
+\begin{proposition}[单宏命中 $\Rightarrow$ 次模 $\Rightarrow$ 贪心保证]
+设任务分布有限（或期望形式），$g_t(m):=V_{G_t}(S_t;M_\varnothing)-V_{G_t}(S_t;\{m\})\ge0$。假设单宏命中条件 (OS)：对每个 $t$ 与 $M\subseteq\mathcal K$，
+$$V_{G_t}(S_t;M)=\min\Big(V_{G_t}(S_t;M_\varnothing),\ \min_{m\in M}V_{G_t}(S_t;\{m\})\Big).$$
+则 (a) $F(M)=\sum_t w_t\max\big(0,\max_{m\in M}g_t(m)\big)$；(b) $F$ 单调且次模；(c) 若所有宏的 $(\Delta L,\Delta U)$ 相同，则基数约束 $|M|\le k$ 下贪心给出 $F(M_g)\ge(1-1/e)\max_{|M|\le k}F(M)$。
+\end{proposition}
+\begin{proof}
+(a) 由 (OS) 把 $\mathbb E[V(M)]$ 写成 $\sum_t w_t\min(V_t(\varnothing),\min_{m\in M}V_t(m))$ 后整理。(b) 记 $h_t(M):=\max(0,\max_{m\in M}g_t(m))$；单调显然；对 $A\subseteq B$、$m\notin B$，$h_t(A\cup\{m\})-h_t(A)=\max(0,g_t(m)-h_t(A))$，因 $h_t(B)\ge h_t(A)$ 故边际在 $B$ 处不大于在 $A$ 处；逐点次模加非负权重求和即得。(c) 单调次模函数在基数约束下的 $(1-1/e)$ 保证是已有结果（Nemhauser--Wolsey--Fisher 1978，[ref 3]）。
+\end{proof}
+\begin{remark}
+(OS) 并不总成立：E1 实测在 top-12 宏在位时，64 个任务中 48 个（75\%）最优解只需 $\le1$ 个宏、16 个（25\%）需要 2 个。因此 (OS) 在本实例上部分成立，$(1-1/e)$ 保证不能整体套用；它是一条可检验前提而非普遍承诺。成本不同的一般预算版本需另证（Khuller--Moss--Naor 1999，[ref 4]），本文不声称。
+\end{remark}
+
+\begin{proposition}[一般情形非次模：互补反例]
+存在规则系统与宏 $m_1,m_2$ 使 $F(\varnothing)=F(\{m_1\})=F(\{m_2\})=0$ 而 $F(\{m_1,m_2\})=8>0$；故 $F$ 不是次模函数，贪心在最优化 $\mathcal J$ 时无一般近似比保证。
+\end{proposition}
+\begin{proof}
+取 $J=\{a,g\}$：$r_0:\varnothing\to\{g\}$ 代价 10、$r_1:\varnothing\to\{a\}$ 代价 50、$r_2:\{a\}\to\{g\}$ 代价 50；$m_1=(\varnothing,\{a\},1)$、$m_2=(\{a\},\{g\},1)$ 分别由 $r_1,r_2$ 导出（合法、可靠）。任务 $S_0=\varnothing$、$G=\{g\}$：$V(M_\varnothing)=10$；$V(\{m_1\})=\min(10,1+50)=10$；$V(\{m_2\})=\min(10,50+1)=10$；$V(\{m_1,m_2\})=2$。故 $F$ 取 $0,0,0,8$，次模不等式 $F(m_1)+F(m_2)\ge F(m_1,m_2)+F(\varnothing)$ 变为 $0\ge8$，不成立。
+\end{proof}
+\begin{remark}
+结构原因是互补：两个宏各自动用都不划算（原路径仍最优），只有同时存在才形成便宜新路径。随机小系统扫描（$n=4$、6 条规则、至多 5 个宏、200 个种子中 199 个可判定）显示 45 个（22.6\%）出现互补型非次模（\texttt{p9\_proto} 末段）。
+\end{remark}
+
+\begin{proposition}[阈值估计的样本复杂度]
+固定宏 $m$，设 $\Delta d_m(S,G)\in[0,C_{\max}]$，$n$ 个独立同分布样本的经验均值为 $\hat g_n$。则对任意 $\varepsilon,\delta>0$，当 $n\ge\frac{C_{\max}^2}{2\varepsilon^2}\ln\frac{2K}{\delta}$ 时，以概率 $\ge1-\delta$ 对全部 $K$ 个宏同时有 $|\hat g_n-g|\le\varepsilon$；从而插值判定 $\hat g_n>\tau$ 与真判定 $g>\tau$ 在所有 $|g-\tau|>\varepsilon$ 的宏上一致。
+\end{proposition}
+\begin{proof}
+Hoeffding 不等式（[ref 30]）给出单宏 $2\exp(-2n\varepsilon^2/C_{\max}^2)\le\delta/K$，对 $K$ 个宏取并集界。
+\end{proof}
+\begin{remark}
+标准统计学习结论（已有基础），此处作用是给出可检验样本量与不可判定带：$|g-\tau|\le\varepsilon$ 时保留与遗忘统计上不可区分。这解释了阈值附近的抖动，也给出对策（滞回带或等更多样本）。
+\end{remark}
+
+\begin{proposition}[漂移下的遗忘阈值]
+设 $\mathcal D_\theta=(1-\theta)\mathcal D_0+\theta\mathcal D_1$，$\theta\in[0,1]$。则 $g(\theta)=(1-\theta)g(0)+\theta g(1)$。若 $g(1)<\tau<g(0)$ 且 $\theta^\ast:=\frac{g(0)-\tau}{g(0)-g(1)}$，则保留 $m$ 严格优于遗忘当且仅当 $\theta<\theta^\ast$。
+\end{proposition}
+\begin{proof}
+期望关于混合分布线性；再把命题 5.1 用于 $M'=\varnothing$：$\mathcal J(\{m\})-\mathcal J(\varnothing)=-g(\theta)+\tau$。
+\end{proof}
+\begin{remark}[实测]
+E3 段：$g(0)=8.7969$、$g(1)=4.5469$、$\tau=\lambda L+\mu U=1\cdot5+0.5\cdot1=5.5$，得解析 $\theta^\ast=3.2969/4.25=0.7757$；$\theta$ 网格步长 0.01 的首个跌破点为 $0.78$，一致。即 $\mathcal D_{0.75}$ 上保留略优（$\mathcal J=14.0234$ vs $14.1328$），$\mathcal D_{0.78}$ 之后遗忘更优。这把 P6 定义 9.1 从"可选择子集"变成"有闭式阈值的决策规则"。
+\end{remark}
+
+\begin{proposition}[在线情形的遗憾：单槽模型]
+设每轮至多保留一个宏，候选池 $\mathcal K$ 固定（$|\mathcal K|=K$）；第 $t$ 轮任务到来后选 $m_t$，付出 $c_t(m)=\mathbb E[V_{G_t}(S_t;\{m\})]+\lambda L(m)\in[0,C_{\max}]$（全信息反馈）。以指数权重（学习率 $\eta=C_{\max}^{-1}\sqrt{2\ln K/T}$）选择 $m_t$，则
+$$\sum_{t=1}^T c_t(m_t)-\min_{m\in\mathcal K}\sum_{t=1}^T c_t(m)\ \le\ C_{\max}\sqrt{2T\ln K}=O\big(C_{\max}\sqrt{T\ln K}\big).$$
+\end{proposition}
+\begin{proof}[证明思路]
+势函数 $\Phi_t=\log\sum_m w_{t,m}$，$w_{t+1,m}=w_{t,m}e^{-\eta c_t(m)}$；由 $\log$ 凹性与 $e^{-\eta x}\le1-\eta x+\eta^2x^2/2$ 得 $\Phi_{t+1}-\Phi_t\le-\eta c_t(m_t)+\eta^2C_{\max}^2/2$；望远镜求和除以 $\eta$ 即得。这是加权多数/指数权重算法（Littlestone--Warmuth 1994 [ref 5]；Cesa-Bianchi--Lugosi 2006 [ref 6]）的直接应用。
+\end{proof}
+\begin{remark}[多槽的指数化与开放]
+若每轮保留集合 $M_t\subseteq\mathcal K$，动作空间 $2^K$，直接 Hedge 得 $O(C_{\max}\sqrt{TK\ln2})$ 关于 $K$ 指数化；子模在线优化需不同反馈模型，且本文 $\mathcal J$ 一般非次模（命题 5.4），故组合槽在线仍是开放问题 [缺口]。可行折中是"单槽 + 定期批处理"：每 $n$ 轮按命题 5.5 的样本量重估边际、按命题 5.1 做一次增删。
+\end{remark}
+\begin{remark}[随机逼近式刻画]
+令 $M_{t+1}=M_t\cup\{m\}$ 当 $\hat g_t(m)>\tau$、$M_{t+1}=M_t\setminus\{m\}$ 当 $\hat g_t(m)<\tau-\epsilon_h$（滞回带 $\epsilon_h\ge2\varepsilon$）。在 $\mathcal D$ 固定且样本独立时，判定误差概率由命题 5.5 控制（$O(1/\sqrt{n})$ 速率趋于 0），是 Robbins--Monro 型随机逼近 [ref 31] 的标准结构。漂移会破坏独立同分布前提，此时只给经验结论（E3 的 $\theta^\ast$ 是静态混合，不是时间序列），本文不声称收敛定理 [缺口]。
+\end{remark}
+
+\begin{proposition}[与 P4 硬预算 $\Pi$ 的衔接]
+记 $\Pi=(B_{\mathrm{step}},B_{\mathrm{alloc}},d_{\max},\mathrm{halt})$（P4 定义 4）。称 $M$ 在 $\Pi$ 下可采纳，若存在生成 + 验证 $M$ 的过程满足总步数 $\le B_{\mathrm{step}}$、总记账 $\le B_{\mathrm{alloc}}$、且 $L(M)\le B_{\mathrm{alloc}}$；记可采纳集 $\mathcal A_\Pi$。则
+\begin{enumerate}[leftmargin=1.4em]
+\item 对任意 $M\in\mathcal A_\Pi$，$\mathcal J(M)$ 是可报告的可行上界；
+\item $B_{\mathrm{step}},B_{\mathrm{alloc}}$ 增大 $\Rightarrow$ $\mathcal A_\Pi$ 增大 $\Rightarrow$ $\inf_{M\in\mathcal A_\Pi}\mathcal J(M)$ 非增；
+\item 一般情形下判定 $M^\ast\in\mathcal A_\Pi$ 或求出 $\min_{\mathcal A_\Pi}\mathcal J$ 不能在 $\Pi$ 内完成；此时系统必须依 A4 报告"可行上界 + 间隙"，不得伪称最优。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(1) 直接（$M$ 存在且可验证，$\mathcal J(M)$ 可算）；(2) 包含关系单调；(3) 候选池子集数为 $2^{|\mathcal K|}$，且每个 $M$ 的 $\mathbb E[V(M)]$ 需 $|\mathcal S|=2^n$ 状态上的 Bellman 求解（P6 命题 10.1），穷举判定最小性需 $\ge2^{|\mathcal K|}$ 步——这是计数下界论证，未给 NP-难归约 [缺口]（与 P6 §10.5 的 Q6-alg 同源）。
+\end{proof}
+\begin{remark}[实践口径：按需展开]
+在 $\Pi$ 内可行的是"按需展开 + 候选池裁剪"：P6 E2 读数显示 $n=16$ 时按需展开只访问 91/65536 状态（缩减 $720.2\times$），即用几何局部性把单次求解压到预算内；候选池裁剪按命题 5.5 的样本量做统计筛选。二者合用给出 $\Pi$ 内的"够用解"，质量间隙由 $\varepsilon$ 控制。
+\end{remark}
+
+\begin{proposition}[$\lambda$ 的影子价格：弱对偶]
+考虑 $(P_B):\min_M\mathbb E[V_G(S;M)]$ s.t. $L(M)\le B$。则对任意 $\lambda\ge0$，$\min_M\big[\mathbb E[V_G(S;M)]+\lambda(L(M)-B)\big]\le\min_{L(M)\le B}\mathbb E[V_G(S;M)]$；且若松弛最优解 $M_\lambda$ 满足 $L(M_\lambda)=B$，则 $M_\lambda$ 是 $(P_B)$ 的最优解（互补松弛）。
+\end{proposition}
+\begin{proof}
+取任意可行 $M_0$：$\mathbb E[V(M_0)]+\lambda(L(M_0)-B)\le\mathbb E[V(M_0)]$（$\lambda\ge0$、$L(M_0)-B\le0$），对左边取下确界得不等式。若 $M_\lambda$ 可行且松弛最优，则对任意可行 $M_0$：$\mathbb E[V(M_\lambda)]\le\mathbb E[V(M_\lambda)]+\lambda(L(M_\lambda)-B)\le\mathbb E[V(M_0)]+\lambda(L(M_0)-B)\le\mathbb E[V(M_0)]$。
+\end{proof}
+
+\section{6. 显式回应最强反驳}
+
+\textbf{反驳 A（"这只是缓存、记忆的常识"）。} 三层回应并承认其一。\emph{承认的层}：Q5 的数学内容（命题 3.2）是"选项集扩大 $\Rightarrow$ 最小值不增"，初等集合包含事实（已标已有基础；P6 的 C-P6-07 亦标注形式平凡）；缓存/存储层次（Belady 1966 [ref 7]、Mattson 等 1970 [ref 8]）与宏动作/options（[ref 9,10]）早已提出"记住有用的东西"。\emph{不可承认的层}：(a) 前提分离（命题 3.1--3.4）：选项单调性不需可靠性，可靠性需版本一致；混同之后两个误判各有反例；(b) 失效机制化：记录过时是双向失真（涨/跌两侧符号相反，实测 2 与 6），故"定期刷新"不能靠单向偏差假设，这引出 $\rho,\mathbf v$ 两个记录字段（P6 未做）；(c) 结构定理与反例的配对：命题 5.2（相变单调 + 跨宏跳跃）与 5.3/5.4（次模成立条件与不成立反例）成对，缓存文献（访问序列固定、目标为命中率）没有"值函数几何"这一层；命题 5.4 的"两个各自无用的宏互相成就"（$F=0,0,8$）也不能用命中率直观覆盖；(d) 与预算耦合：命题 5.6/5.7/5.8 把目标与 P4 硬预算接上，得到可执行判据（何时遗忘、需多少样本、何时必须报下界）。\emph{退化特例的区分}：缓存文献优化置换策略（固定访问序列下减小缺失率），本文优化记忆结构（给定任务分布下减小知识状态 Bellman 值）；前者是后者的退化情形，但本文 $F$ 一般非次模、多槽互补在缓存中表现不同。
+
+\textbf{反驳 B（"$\mathcal J(M)$ 是任意写的"）。}四点。(1) 三项不是三个自由参数：$\mathbb E[V]$ 由 $T,M,\mathcal D$ 唯一确定（定义 2.3、2.9），$L$ 是内存占用代理，$U$ 是维护量，$\lambda,\mu$ 是价格；$\mathcal D$ 未知时可测 $\hat{\mathcal J}$，价格未知时可用命题 5.9 的对偶扫描定位。(2) 单位锁定（命题 4.2）：代价单位缩放 $\alpha$ 必须由 $(\alpha\lambda,\alpha\mu)$ 补偿，否则 $\arg\min$ 改变；故任意性只是同一单位制下的比例，可由数据反向标定（E2 的 $\lambda^{\mathrm{crit}}$ 读数）。(3) 可加分离形式是可判定的代价：若改目标为 $\mathbb E[u(V)]$（非线性效用），命题 5.2 的仿射性与包络立即消失，$\lambda$ 不再是影子价格；故线性形式不是随便写，而是"要求价格解释 + 包络可解"时必须取的形式（非线性效用 [缺口]）。(4) 可证伪性：$\mathcal J$ 给出四条可被数据击穿的预言——嵌套链 $\arg\min$ 单调（E2）、互补反例使贪心与最优分离（E1）、单宏阈值与实际相变不等（E2 实测吻合）、混合漂移下收益线性且阈值闭式（E3 实测 0.7757 vs 0.78 吻合）。
+
+\textbf{反驳 C（"只是把 MDL 换了记号"）。} MDL 的 $L$ 是数据生成模型的描述长度（$-\log P(\text{data}\mid M)+L(M)$），优化对象是概率模型的泛化误差；本文没有生成模型，$\mathcal D$ 是任务分布，$V$ 是确定性代价，$L$ 是内存占用。形式同构仅限"精度--复杂度权衡"一层；把 $L$ 解释成 $-\log P$ 需额外假设（P6 §9.1 亦只作结构类比并标缺口）。故本文不声称 MDL 的定理转移至此。
+
+\section{7. 可证伪性与最小实验}
+
+三组实验在零依赖 Rust 原型 \texttt{experiments/p9\_proto} 上实跑（$n\le8$、$2^8=256$ 状态、整数代价、精确 Bellman；单次运行总耗时约 3.5–3.8 s（release 构建），命令与输出见 \texttt{results/run\_meta.txt}）。\textbf{先做复现}：R0 段与 \texttt{experiments/p6\_proto/results/p6\_proto\_output.txt} 的 E3 段逐项吻合（基线 $\mathbb E[V]=15.8906$、$k^\ast=1$、$\mathcal J_{\min}=12.5938$、宏候选 53、链例 $\Delta d=11$）。
+
+\subsection{7.1 P9-E1：$\mathcal J$ 的组合结构}
+
+J1（复现）通过；J2：top-12 候选的 4096 个子集中穷举最优是单宏 $\mathcal J=9.0781$（相对 $k=0$ 改进 6.8125），而频次前缀最优 $k^\ast=1$ 给出 $12.5938$，差 3.5156；J3：边际贪心选中下标 10，$\mathcal J=9.0781$，与穷举最优同集合；多实例（8 个系统种子、top-9 候选 512 子集穷举）命中率 $8/8$，平均超出穷举最优：前缀 1.9727、边际贪心 0.0000；J4：沿嵌套前缀链同一元素在不同前缀下边际收益 28 对比较中 0 对严格递增；J5：最优解宏次数分布 $0\to0,1\to48,2\to16,\ge3\to0$，单宏命中比例 $0.75$；J7：互补反例 $F=0,0,8$ 可复现，随机小系统 45/199（0.226）非次模。
+
+\subsection{7.2 P9-E2：$\lambda$ 相变}
+
+$\lambda\in[0,5]$ 201 点网格、$\mu=0.5$：$\arg\min$ 单调性 0 次违背；跳变 $\lambda\approx0.300$（$k^\ast:3\to1$）与 $\lambda\approx1.675$（$1\to0$）；单宏阈值 $0.1484$、$0.3672$ 与相变点不重合，证实跨宏跳跃。
+
+\subsection{7.3 P9-E3：失效与漂移}
+
+代价漂移降（$3\to1$）：真实 $\Delta d=9$、记录 11（高估 2）；升（$3\to9$）：真实 17、记录 11（低估 6）；$\tau=10$ 处记录导致误判。语义漂移：$V(\varnothing)=\infty$ 而宏报出 $E$（代价 1），逐步验证第 3 步失败，撤回后恢复 $\infty$。漂移阈值：$\theta^\ast$ 解析 0.7757、网格读数 0.78。
+
+\subsection{7.4 证伪条件汇总}
+
+\begin{longtable}{@{}p{1.1cm}p{3.4cm}p{8.8cm}@{}}
+\toprule
+编号 & 检验对象 & 证伪条件 \\
+\midrule
+F1 & 命题 3.2 & $M\subseteq M'$ 且原规则字面/代价不变，但 $V_G(S;M')>V_G(S;M)$ \\
+F2 & 命题 3.5 & 全体宏可靠，但 $T_M$ 中某 $G$ 可达而 $T$ 中不可达 \\
+F3 & 命题 5.2 & $L_k$ 严格递增、取最小 $\arg\min$，仍出现 $\lambda_2>\lambda_1$ 使 $k^\ast(\lambda_2)>k^\ast(\lambda_1)$ \\
+F4 & 命题 5.3 & (OS) 逐任务成立的实例族上，某元素边际收益在更大集合上严格增大 \\
+F5 & 命题 5.4 & 穷举所有 $n\le4$ 小系统均无互补实例 \\
+F6 & 命题 5.6 & 凸组合漂移下 $g(\theta)$ 非线性 \\
+F7 & 命题 5.5 & 在称足样本下 $|g-\tau|>\varepsilon$ 处插值判定仍错 \\
+\bottomrule
+\end{longtable}
+
+\section{8. 相关工作}
+
+\textbf{（一）真正相关且已有。} 缓存与存储层次：Belady 的最优置换 [ref 7]、Mattson 等的栈算法与重用距离 [ref 8]；本文 $M$ 优化的是知识状态空间上的 Bellman 值，若状态空间退化为访问序列则"距离收益"退化为"命中收益"，但本文 $F(M)$ 是集合函数且一般非次模（命题 5.4）。宏动作/options：Sutton--Precup--Singh [ref 9]、Precup--Sutton--Singh [ref 10] 的"终止条件 + 内部策略"与本文"外部前置闭包 + 产出"同一思想两版本；差别在知识状态 $S\subseteq J$、确定性代价、以及宏带版本向量与生成路径。知识编译：Darwiche--Marquis 的编译图 [ref 11]、Selman--Kautz 的编译与近似 [ref 12] 与"离线成本换在线收益"同构；差别是编译目标为查询语言类且有独立性保证，而本文优化 $\mathcal J$ 的期望并显式处理失效与遗忘。MDL：Rissanen [ref 13]、Grünwald [ref 14]（形式同构但无生成模型，见反驳 C）。遗忘与稳定性--可塑性：Ebbinghaus 遗忘曲线的现代复现 [ref 15]、Anderson--Schooler 的环境统计解释 [ref 16]、French 的灾难性遗忘 [ref 17]、Kirkpatrick 等的弹性权重巩固 [ref 18]、Grossberg 的稳定性--可塑性 [ref 19]；本文增量是把收益写成 $\Delta d$、把条件写成阈值与漂移模型（命题 5.6），使遗忘曲线有对象层与判据层。在线学习与遗憾：加权多数 [ref 5]、预测与博弈 [ref 6]、在线凸优化 [ref 20]、组合 bandit [ref 21]；命题 5.7 是其直接应用，并指出多槽指数化。次模优化：$(1-1/e)$ [ref 3]、预算覆盖 [ref 4]、综述 [ref 22]、非单调次模 [ref 23]；本文用前者并在命题 5.4 说明条件不可省。资源理性与元推理：Simon [ref 24]、Russell--Wefald [ref 25]、Howard 的信息价值 [ref 26]、Lieder--Griffiths [ref 27]；本文的 $\mathcal J$ 是该原则在"记忆结构选择"上的具体化并给出可证伪结构定理。记忆增强学习：神经图灵机 [ref 28]、记忆网络 [ref 29] 提供可微外部记忆；其优化对象是端到端损失，不做可靠性/版本判定。
+
+\textbf{（二）表面相似但须区分。} (a) 动态规划中的捷径边是图论对象，无生成历史故无失效问题；(b) LRU/最优置换的竞争比分析（对手序列）与本文在线遗憾（对手任务分布、代价 $\in[0,C_{\max}]$）是不同模型；(c) 模型压缩的压缩率与 P6 Q6 的"$L$ 减少而 $V$ 精确保持"不同。
+
+\textbf{（三）本文声称的新颖点}：见 \texttt{claims.md}（C-P9-01..10），尤其前提分离（01）、双向失效（02）、可达性不变（03）、相变包络与跨宏跳跃（04）、(OS) 保证与互补反例（05）、阈值统计学（06）、$\Pi$ 口径（08）。
+
+\section{9. 局限与开放问题}
+
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{确定性单调语义}：全部结论建立在"$S\mapsto S\cup B$ 单调累积、代价确定、有限状态"上（P6 §6.5 的继承）。删除知识、矛盾、概率观测未进入形式化；本文"遗忘"只删宏不删知识（若删知识则命题 3.5 失效）。
+\item \textbf{一般近似比缺失}：命题 5.4 使 $\mathcal J$ 的集合优化在一般情形下无贪心保证；互补图树宽有界、宏依赖深度 $\le d$ 等结构条件是否给出可证近似比，开放 [缺口]。
+\item \textbf{价格内生}：$\lambda,\mu$ 在本文外生；多任务族共享存储时价格应由稀缺/拥塞内生，需多主体/对偶理论，命题 5.9 只给单主体弱对偶 [缺口]。
+\item \textbf{$U(M)$ 未从更新率导出}：若更新率为 $\nu$、每宏平均依赖 $d$ 条规则，则 $U(M)\approx\nu\sum_m d(m)\tau_{\mathrm{verify}}$；此推导未做，$U=|M|$ 只是计数代理 [缺口]。
+\item \textbf{非线性效用与风险}：$\mathbb E[u(V)]$ 会使命题 5.2 的仿射性与命题 5.6 的线性阈值消失 [缺口]。
+\item \textbf{实验规模}：$n\le8$、64 任务、单机一次运行；判据实验而非性能基准，不能作规模化证据（"贪心 $8/8$ 命中"只是小样本）。
+\item \textbf{$\Pi$ 下的复杂度}：命题 5.8(3) 只给计数下界论证，未给 NP-难归约 [缺口]，与 P6 的 Q6-alg 同源。
+\item \textbf{跨篇合成}：$L(M)\le B_{\mathrm{alloc}}$ 与 P4 的 $\Pi$、P6 Q6 的 $\pi:\mathcal S\to\mathcal Z$ 如何合成"既压状态又压记忆"的统一预算模型，本文只给接口（命题 5.8）。
+\end{enumerate}
+
+\section{10. 结论}
+
+把学习写成"重构未来计算的几何"、把遗忘写成"在价格下撤掉不再值得的捷径"，得到的是有价格、有结构、有反例的经济学。主要结果：(1) 合法性可分离——选项单调性（3.2）无条件但与正确性无关，可靠性（3.1）相对版本、需要记录字段，二者各有反例（3.3、3.4）；失效是双向失真，不能用单向刷新策略处理。(2) 学习不改逻辑只改几何（3.5）。 (3) 最优结构部分可刻画：边际准则、$\lambda$ 相变与包络（含跨宏跳跃）、(OS) 下的次模贪心保证与一般情形的互补反例、阈值样本量、漂移阈值闭式、单槽遗憾界、$\Pi$ 下诚实报告、影子价格弱对偶。(4) 实验可复现且可证伪：复现 P6 E3（$k^\ast=1$、$\mathcal J_{\min}=12.5938$、$\Delta d=11$）后新增读数（穷举最优 9.0781、贪心 $8/8$、相变 0.300/1.675、$\theta^\ast$ 0.7757 vs 0.78、互补比例 0.226）均与正文命题相容，七条证伪条件列于 §7.4。
+
+最诚实的评价：本文把 P6 的一段骨架变成前提清楚、有反例、有阈值、可测的小理论；它只覆盖确定性单调知识、只处理"记忆的价格"而不处理"知识的遗忘"、只在 $n\le8$ 上做判据实验。下一阶段最需推进两点：把 $U(M)$ 从更新率导出（价格内生），以及在互补图结构受限的类上得到可证近似比。
+
+\section{附录 A 记号表（新增或强调）}
+
+\begin{longtable}{@{}p{4.0cm}p{9.4cm}@{}}
+\toprule
+记号 & 含义 \\
+\midrule
+$T=(J,\mathcal R,c)$ & 规则系统（定义 2.1） \\
+$\pi$，$|\pi|$ & 执行路径与路径代价（定义 2.2） \\
+$m=(A_{\mathrm{ext}},B,c_{\mathrm{ret}},\rho,\mathbf v)$ & 宏记录五字段（定义 2.4） \\
+$M$，$T_M$ & 记忆结构与扩展规则集（定义 2.5） \\
+$\Delta_{T\to T'}$ & 更新变更集（定义 2.7） \\
+$\Delta d_M(S,G)$，$\mathcal B(M)$ & 距离收益与平均收益（定义 2.9） \\
+$L(M),U(M),\lambda,\mu$ & 存储/维护代价与两类价格（定义 2.9；命题 4.2） \\
+$F(M)$ & 收益函数 $\mathbb E[\Delta d_M]$（§5 首段） \\
+$\lambda^{\mathrm{crit}}_k$，$k^\ast(\lambda)$ & 单宏临界阈值；$\lambda$-相变下最优点（命题 5.2、注） \\
+(OS) & 单宏命中条件（命题 5.3） \\
+$\theta,\theta^\ast$ & 分布漂移参数与遗忘阈值（命题 5.6） \\
+$\mathcal A_\Pi$ & $\Pi$ 下可采纳记忆集（命题 5.8） \\
+\bottomrule
+\end{longtable}
+
+\section{附录 B 声称—证据对照（摘要；完整表见 claims.md）}
+
+\begin{longtable}{@{}p{1.1cm}p{5.0cm}p{3.4cm}p{3.4cm}@{}}
+\toprule
+编号 & 声称 & 状态 & 证据位置 \\
+\midrule
+C-P9-01 & Q5 拆分为选项单调性 + 可靠性；合法缓存四条条件 & 已证 & 命题 3.1--3.4；E3 I1--I4 \\
+C-P9-02 & 失效双向失真与不可靠宏的值下降反例 & 已证 + 实测 & 命题 3.3--3.4；E3 I2--I4 \\
+C-P9-03 & 可达性不变（学习=几何重排） & 已证 & 命题 3.5、推论 3.5′ \\
+C-P9-04 & 边际准则；$\lambda$ 相变（单调 + 包络 + 跨宏跳跃） & 已证 + 实测 & 命题 5.1--5.2；E2 L1--L3 \\
+C-P9-05 & (OS) $\Rightarrow$ 次模 $\Rightarrow$ 贪心；一般非次模 & 已证 + 实测 & 命题 5.3--5.4；E1 J2--J7 \\
+C-P9-06 & 阈值样本复杂度；漂移阈值闭式 & 已证 + 实测 & 命题 5.5--5.6；E3 I5 \\
+C-P9-07 & 在线单槽遗憾界；组合槽指数化 & 已证（引）+ [缺口] & 命题 5.7、注 \\
+C-P9-08 & 与 P4 硬预算 $\Pi$ 衔接 & 论证 + [缺口] & 命题 5.8 \\
+C-P9-09 & 价格单位锁定与影子价格弱对偶 & 已证 & 命题 4.2、5.9 \\
+C-P9-10 & 零依赖 Rust 原型与可复现读数（含 E3 复现） & 已证（可复现运行） & \texttt{p9\_proto}、\texttt{results/} \\
+\bottomrule
+\end{longtable}
+
+\section{Rev.2 对齐注记（与共享公理的接口）}
+
+(1) 记号沿用 \texttt{COMMON/axioms.md} §0.3：$J,S,r,\mathcal A(S),V_G,M,\mathcal J(M),\Delta d$；本文 $L$ 专指 $L(M)$（不与 $L_{\mathrm{cut}},L_{\mathrm{cover}},L(T,G)$ 混用）；$W$ 一概指 P6 的传播代价，本文不新用 $W$。(2) 本文不改 A1--A4；P1 的"学习=发现空间本身"是几何生成，本文是几何演化（由命题 3.5 明确不改可达性）。(3) 与 P4 的接口是命题 5.8 与 A4 诚实条款。(4) 与 P6 Q5/Q6 接口：本文把 Q5 拆为 3.1/3.2（更强更精确），并用 $L(M)\le B_{\mathrm{alloc}}$ 与 Q6 的 $|\mathcal Z|$ 预算相接（未合成，见 §9 第 8 条）。本文未修改 P6、COMMON 或其它论文的任何文件。
+
+
+\section{Rev.15 整改注记（2026-12-17）}
+\begin{itemize}
+\item 命题 4.2 缩放方向更正为 $(\lambda,\mu)\mapsto(\alpha\lambda,\alpha\mu)$，$\mathcal J_{\text{new}}=\alpha\mathcal J_{\text{old}}$；原“单位锁定”已撤回，改称缩放等变性。
+\item 实验原型宏为 $B\cap G$（目标投影捷径）、无版本向量，E1/E2/E3 改标简化原型读数；“OS 实测 0.75”撤回（J5 输出 0:0,1:48,2:16；16/64 需 2 宏反证 OS）；0.226 随机捷径非合法宏。
+\item 命题 5.6 限单宏/固定其余宏；5.8(3) 改为穷举计数、一般复杂度开放；5.9 证明不等号方向修正；5.7a 更正为动作枚举指数化（遗憾非指数）。详见 claims.md Rev.15 记录与 paper.md 注记。
+\end{itemize}
+\end{document}

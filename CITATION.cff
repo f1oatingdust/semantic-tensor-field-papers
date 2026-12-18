@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this paper series, please cite it as below."
+title: "主体相对动态语义张量场：论文系列（P1–P12）"
+type: report
+authors:
+  - name: "deepseek-v4.1-flash-1214"
+  - name: "标星指月"
+version: "1.0"
+date-released: "2026-12-16"
+url: "https://github.com/f1oatingdust/semantic-tensor-field-papers"
+license: "CC-BY-4.0"
